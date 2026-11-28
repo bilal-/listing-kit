@@ -42,7 +42,41 @@ if [ ! -f "$VALIDATOR" ]; then
   exit 1
 fi
 val_rc=0
-bash "$VALIDATOR" "$ROOT" --prepared --review ${options[@]+"${options[@]}"} >"$VAL_RAW" 2>&1 || val_rc=$?
+# The page is often committed, so it names the app relative to its git
+# repository (or by folder name), never by its absolute local path.
+app_abs="$(cd "$ROOT" && pwd)"
+page_root="${LK_REVIEW_DISPLAY_ROOT:-$app_abs}"
+real_app=
+case "$page_root" in
+  /*)
+    real_app="$page_root"
+    if prefix="$(git -C "$page_root" rev-parse --show-prefix 2>/dev/null)"; then
+      prefix="${prefix%/}"; page_root="${prefix:-.}"
+    else
+      page_root="$(basename "$page_root")"
+    fi ;;
+esac
+LK_REVIEW_DISPLAY_ROOT="$page_root" bash "$VALIDATOR" "$ROOT" --prepared --review ${options[@]+"${options[@]}"} >"$VAL_RAW" 2>&1 || val_rc=$?
+# Backstop: diagnostics that resolve paths themselves can still print the real
+# location, so rewrite every spelling of the app's absolute path.
+if ! python3 -I - "$VAL_RAW" "$page_root" "$real_app" "$app_abs" "$PWD" <<'PY'
+import os, re, sys
+path, label, *roots = sys.argv[1:]
+spellings = set()
+for root in filter(None, roots):
+    spellings.update({root.rstrip("/"), os.path.realpath(root)})
+spellings -= {"", "/"}
+with open(path, encoding="utf-8", errors="surrogateescape") as f:
+    text = f.read()
+for spelling in sorted(spellings, key=len, reverse=True):
+    text = re.sub(re.escape(spelling) + r"(?![^/\s\"'),;:\]])", lambda _: label, text)
+with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
+    f.write(text)
+PY
+then
+  echo "Error: failed to capture validation transcript." >&2
+  exit 1
+fi
 case "$val_rc" in
   3|4) cat "$VAL_RAW" >&2; [ "$val_rc" = 3 ] && exit 3; exit 2 ;;
 esac

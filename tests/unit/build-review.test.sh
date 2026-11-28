@@ -242,8 +242,9 @@ assert_contains "$OUT" "Wrote $app/listing-review.html"
 assert_contains "$OUT" "Open it in a browser: $app/listing-review.html"
 assert_not_contains "$OUT" "$scratch/"
 PAGE="$(cat "$app/listing-review.html")"
-assert_contains "$PAGE" "REQUIRED file missing ($app/fastlane/metadata/en-US/name.txt)"
+assert_contains "$PAGE" "REQUIRED file missing (my app/fastlane/metadata/en-US/name.txt)"
 assert_not_contains "$PAGE" "$scratch/"
+assert_not_contains "$PAGE" "$T/"
 
 it "produces a review page with #p-empty saying Nothing to validate when fastlane/ has no store listing"
 new_tempdir T; mkdir -p "$T/fastlane"
@@ -333,5 +334,44 @@ PAGE="$(cat "$T/listing-review.html")"
 assert_contains "$PAGE" 'Inspect raw status bars'
 assert_contains "$PAGE" "src=\"$raw\""
 assert_not_contains "$PAGE" 'src=".listing-kit/raw/ipad/en-US/shopping.png"'
+
+it "keeps the local checkout path out of the page, inside and outside a git repository"
+new_tempdir T
+mkdir -p "$T/repo/apps/demo" "$T/loose/demo"
+for app in "$T/repo/apps/demo" "$T/loose/demo"; do
+  cp -R "$APP/fastlane" "$APP/app.json" "$app/"
+done
+git -C "$T/repo" init -q
+real="$(cd "$T" && pwd -P)"
+bash "$SUT" "$T/repo/apps/demo" >/dev/null 2>&1
+assert_eq 0 "$?"
+PAGE="$(cat "$T/repo/apps/demo/listing-review.html")"
+assert_not_contains "$PAGE" "$T/"
+assert_not_contains "$PAGE" "$real/"
+assert_contains "$PAGE" 'listing-kit validating: apps/demo'
+bash "$SUT" "$T/loose/demo" >/dev/null 2>&1
+assert_eq 0 "$?"
+PAGE="$(cat "$T/loose/demo/listing-review.html")"
+assert_not_contains "$PAGE" "$T/"
+assert_not_contains "$PAGE" "$real/"
+assert_contains "$PAGE" 'listing-kit validating: demo'
+cp -R "$APP/fastlane" "$APP/app.json" "$T/repo/"
+bash "$SUT" "$T/repo" >/dev/null 2>&1
+assert_eq 0 "$?"
+assert_contains "$(cat "$T/repo/listing-review.html")" 'listing-kit validating: .'
+remove_fixture "$T"
+
+it "keeps the app path out of diagnostics when the prepared builder gets an absolute root"
+new_tempdir T
+mkdir -p "$T/app/fastlane/metadata/android" "$T/elsewhere"
+cp -R "$APP/fastlane/metadata/en-US" "$T/app/fastlane/metadata/"
+real="$(cd "$T" && pwd -P)"
+(cd "$T/elsewhere" && bash "$SUT" "$T/app" --prepared >/dev/null 2>&1)
+PAGE="$(cat "$T/app/listing-review.html")"
+assert_contains "$PAGE" 'has no locale folders'
+assert_not_contains "$PAGE" "$T/"
+assert_not_contains "$PAGE" "$real/"
+assert_not_contains "$PAGE" 'elsewhere'
+remove_fixture "$T"
 
 summary
