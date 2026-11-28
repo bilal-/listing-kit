@@ -8,6 +8,7 @@ Notable changes to listing-kit. Versions follow the plugin manifest
 ### Review page
 
 - `listing-review.html` is redesigned with listing-kit branding: a verdict and counts summary, a needs-attention list, App Store and Google Play preview cards per locale, length meters, a screenshot lightbox and dark mode. It is still one offline file, and the validator transcript is kept verbatim.
+- The review page no longer contains the app's absolute local path. It names the app relative to its git repository (or by folder name outside one), including in validator diagnostics, so a committed page does not reveal your home folder. The terminal still prints the full path to the written file.
 
 ### Store publishing
 

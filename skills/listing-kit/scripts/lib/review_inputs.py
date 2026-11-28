@@ -194,7 +194,7 @@ if __name__ == "__main__":
     except (ValueError, OSError) as exc:
         sys.exit(str(exc))
     if rc == 0 and Path(script).name == "build-review.sh":
-        page = Path(os.environ.get("LK_REVIEW_DISPLAY_ROOT", root)) / "listing-review.html"
+        page = root / "listing-review.html"
         print(f"Wrote {page}")
         print(f"Open it in a browser: {page}")
     sys.exit(rc)
