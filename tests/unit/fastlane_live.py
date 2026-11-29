@@ -138,6 +138,22 @@ class LivePull(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertNotIn("73917391", out)
 
+    def test_apple_tv_screenshots_are_not_sent_through_ios_deliver(self):
+        sys.path.insert(0, str(KIT / "scripts/fastlane"))
+        self.addCleanup(sys.path.pop, 0)
+        import lk_fastlane as lk
+
+        store = lk.Store("apple", "example.apple", self.app, {"fastlaneDir": self.app},
+                         lk.specs.load(), {}, {}, "", None, FIXTURE / "apple.json")
+        folder = self.base / "upload"
+        shot = self.base / "tv.png"
+        shot.write_bytes(b"png")
+        phone = {"screenshots/en-US/01_home_iphone-large.png": shot}
+        self.assertEqual(lk.upload_args(store, phone, folder)[:2], ["deliver", "run"])
+        # deliver runs without --platform (ios), and --overwrite_screenshots would clear the iOS sets.
+        with self.assertRaisesRegex(ValueError, "Apple TV screenshots"):
+            lk.upload_args(store, dict(phone, **{"screenshots/appleTV/en-US/01_home_tv.png": shot}), folder)
+
     def test_pinned_download_uses_read_only_describe(self):
         sys.path.insert(0, str(KIT / "scripts/fastlane"))
         self.addCleanup(sys.path.pop, 0)

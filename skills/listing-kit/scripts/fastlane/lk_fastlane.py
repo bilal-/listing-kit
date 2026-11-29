@@ -1147,6 +1147,11 @@ def upload_args(store, send, folder, apple_version=None):
             return [APPLE_TEXT_WRITER, "write", store.app, str(store.key), meta, str(folder / "apple-target.json")]
         if not has_shots or any(not k.startswith("screenshots/") for k in send):
             raise ValueError(APPLE_CONSOLE_HINT)
+        if any(k.startswith("screenshots/appleTV/") for k in send):
+            # deliver runs here without --platform, so it targets iOS, and
+            # --overwrite_screenshots would clear the locale's iOS sets first.
+            raise ValueError('Apple TV screenshots cannot be published yet; set "upload": "console" on the '
+                             "Apple TV target and upload them in App Store Connect")
         return ["deliver", "run", *store.key_args(), "--skip_binary_upload", "--skip_app_version_update",
                 "--force", "--submit_for_review", "false", "--run_precheck_before_submit", "false",
                 "--metadata_path", meta, "--skip_metadata", "--screenshots_path", str(folder / "screenshots"),
