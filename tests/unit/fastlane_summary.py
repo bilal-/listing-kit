@@ -34,6 +34,27 @@ class Preview(unittest.TestCase):
         self.state["publishedNotes"] = {"44": {key: lk.file_hash(local)}}
         self.assertEqual(self.summary(), {key: local})
 
+    def test_manual_apple_confirmation_belongs_to_approved_version(self):
+        self.store.name = "apple"
+        key = "metadata/en-US/description.txt"
+        local = self.root / "description.txt"
+        local.write_text("Approved description")
+        live = self.root / "download.txt"
+        live.write_text("Other description")
+        self.local.text[key] = local
+        self.remote.text[key] = live
+        digest = lk.sha(lk.comparable("apple", local.read_bytes()))
+        operation = dict(store="apple", appleVersion={"id": "A"}, operation="op",
+                         completedAt="today", resolvedAt="today", files={key: digest}, ancestors={key: digest}, galleries={})
+        lk.apply_publication(self.state, operation)
+        self.remote.apple_version = {"id": "A"}
+        self.assertEqual(self.summary(), {})
+        self.remote.apple_version = {"id": "B"}
+        self.assertEqual(self.summary(), {key: local})
+        # Old lock files contain confirmations without a version ID.
+        self.state.pop("confirmedAppleVersion", None)
+        self.assertEqual(self.summary(), {key: local})
+
 
 if __name__ == "__main__":
     unittest.main()

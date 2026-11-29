@@ -711,6 +711,7 @@ def pull(store, remote):
         dest = store.state("remote/" + store.name + "/" + key)
         atomic(dest, path.read_bytes())
     old.pop("confirmedFiles", None)
+    old.pop("confirmedAppleVersion", None)
     old.update(identity=store.identity, pulledAt=now(), files=remote.hashes(),
                pulledText={k: file_hash(p) for k, p in remote.text.items()},
                galleries=gallery_manifest(store, local.shots),
@@ -957,6 +958,11 @@ def apply_publication(state, operation):
         working_bytes = {key: operation["files"][key] for key in operation["ancestors"]}
     state["workingBytes"].update(working_bytes)
     confirmed = state.setdefault("confirmedFiles", {})
+    if operation["store"] == "apple" and operation.get("resolvedAt"):
+        version_id = operation.get("appleVersion", {}).get("id")
+        if state.get("confirmedAppleVersion") != version_id:
+            confirmed.clear()
+        state["confirmedAppleVersion"] = version_id
     for key, digest in operation["files"].items():
         if operation.get("resolvedAt"):
             confirmed[key] = operation["ancestors"].get(key, digest)
@@ -989,6 +995,10 @@ def summary(store, local, remote, state, pending=()):
     pending_locales = {file_locale(key) for key in pending_files}
     print(store.name, "default values are not sent by publish")
     text = {k: p for k, p in local.text.items() if not k.startswith("metadata/default/")}
+    confirmed = state.get("confirmedFiles", {})
+    if store.name == "apple" and (not remote.apple_version or
+                                  remote.apple_version["id"] != state.get("confirmedAppleVersion")):
+        confirmed = {}
     notes = {}
     for key, path in sorted(text.items()):
         if "/changelogs/" in key:
@@ -1005,7 +1015,7 @@ def summary(store, local, remote, state, pending=()):
         if key in pending_files:
             print("held", key, "(pending upload)")
             continue
-        if state.get("confirmedFiles", {}).get(key) == sha(raw):
+        if confirmed.get(key) == sha(raw):
             print(store.name, key, "previously confirmed applied")
             continue
         other = remote.text.get(key)
@@ -1069,7 +1079,6 @@ def summary(store, local, remote, state, pending=()):
     local_manifest = gallery_manifest(store, shots)
     live_manifest = remote_galleries(store, remote)
     groups = set(ours) | set(theirs) | {tuple(k.split("/")) for k in state["remoteGalleries"]}
-    confirmed = state.get("confirmedFiles", {})
     for group in sorted(groups):
         key = "/".join(group)
         source = local_manifest.get(key, [])
