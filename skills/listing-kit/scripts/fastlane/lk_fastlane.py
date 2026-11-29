@@ -271,8 +271,12 @@ def run_child(command, *, upload=False, wait_for_overwrite=False, check=False, l
     # This CLI is single-threaded. Restore the original mask in the forked
     # child before exec. Keep the parent masked through reaping and cleanup.
     with block_child_signals() as previous, clean_spaceship_logs(log_dirs) as pids:
-        with subprocess.Popen(command, start_new_session=True, umask=0o077,
-                              preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, previous),
+        def prepare_child():
+            # Popen(umask=) needs Python 3.9; set it here to keep 3.8 support.
+            os.umask(0o077)
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+        with subprocess.Popen(command, start_new_session=True, preexec_fn=prepare_child,
                               **options) as child:
             pids.add(str(child.pid))
             stdout, stderr = communicate(child, timeout, HANDLED_SIGNALS - previous, wait_for_overwrite)

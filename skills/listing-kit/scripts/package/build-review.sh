@@ -305,7 +305,8 @@ def render_status_bars(locale):
     strips = []
     for raw in apple_plan.get(locale, {}).get("rawCaptures", []):
         if os.path.isfile(os.path.join(root, raw)):
-            label = raw.removeprefix(".listing-kit/raw/")
+            prefix = ".listing-kit/raw/"
+            label = raw[len(prefix):] if raw.startswith(prefix) else raw
             strips.append(f'<figure><figcaption>{esc(label)}</figcaption><div class="strip">'
                           f'<img src="{esc(quote(raw))}" alt="{esc(label)} status bar" loading="lazy"></div></figure>')
     if not strips:
