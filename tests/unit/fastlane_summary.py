@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/listing-kit/scripts/fastlane"))
 import lk_fastlane as lk
+import screenshots
 
 
 class Preview(unittest.TestCase):
@@ -67,6 +68,39 @@ class Preview(unittest.TestCase):
             self.summary()
         self.assertEqual([call.args[0] for call in inspect.call_args_list],
                          [self.local.shots[key], self.remote.shots[key]])
+
+    def test_ipad_console_size_in_app_and_imessage_folders(self):
+        rules = lk.specs.load()
+        tree = {"screenshots": self.root / "screenshots", "storeAssets": self.root / "assets"}
+        for folder in ("en-US", "iMessage/en-US"):
+            path = tree["screenshots"] / folder / "01.png"
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"test")
+        console = tree["storeAssets"] / "en-US/screenshots/ipad-11/01.png"
+        console.parent.mkdir(parents=True)
+        console.write_bytes(b"test")
+        for size in ((1512, 2316), (2316, 1512)):
+            with patch.object(lk.imginfo, "image_info", return_value=size):
+                rows = list(screenshots.active(self.root, "apple", "en-US", rules, tree=tree))
+            self.assertEqual(len(rows), 3)
+            for row in rows:
+                if row.path == console:
+                    self.assertFalse(row.error)
+                else:
+                    self.assertIn("console", row.error)
+
+    def test_fastlane_slot_sizes_match_deliver(self):
+        known = set.union(*lk.DELIVER_SIZES.values())
+        for slot in lk.specs.slots(lk.specs.load(), "apple"):
+            if slot["upload"] != "fastlane":
+                continue
+            for size in slot["sizes"]:
+                orientations = [tuple(size)]
+                if slot.get("orientation") != "fixed":
+                    orientations.append(tuple(reversed(size)))
+                for orientation in orientations:
+                    self.assertEqual(orientation in known, size not in slot.get("consoleOnlySizes", []),
+                                     (slot["id"], orientation))
 
 
 if __name__ == "__main__":

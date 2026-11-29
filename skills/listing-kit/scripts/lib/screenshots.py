@@ -40,6 +40,9 @@ def active(root, store, locale, rules, deferred=(), nonempty=os.path.getsize, tr
                       or platform == "iMessage" and not (slot["id"].startswith(("iphone-", "ipad-"))
                                                          and not slot["id"].startswith(("iphone-duo-", "iphone-home-3-5")))):
                     error = "{}: {}x{} is not an App Store screenshot size for this folder".format(path.name, *size)
+                elif (list(size) in slot.get("consoleOnlySizes", []) or
+                      (slot.get("orientation") != "fixed" and list(reversed(size)) in slot.get("consoleOnlySizes", []))):
+                    error = "{}: fastlane cannot classify {}x{}; use the console route".format(path.name, *size)
                 # Folder errors come first: a deferred slot must not hide a file deliver would misfile.
                 if not error and slot["id"] in deferred:
                     continue
