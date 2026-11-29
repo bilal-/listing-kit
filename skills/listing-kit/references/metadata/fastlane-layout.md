@@ -57,6 +57,8 @@ for Apple or `android/fastlane` for Play.
 | Neither has content, only the native candidate has a Fastfile | That store's native fastlane directory |
 | Neither has content or a Fastfile | `fastlane` |
 
+Listing content means a file that deliver or supply reads and validate checks: a known copy file in a locale, app-level or review folder, or an image in a screenshot folder. Notes such as `metadata/README.txt` and images in unread subfolders do not count. Play graphics are listing content, but on their own they do not select a directory.
+
 Run project fastlane lanes from the directory containing the selected
 `fastlane/`, such as `ios/` for a split Apple tree. The kit's setup, pull and
 publish commands look for a fastlane Gemfile in the selected fastlane

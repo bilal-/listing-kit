@@ -16,21 +16,11 @@ import rules_check
 import specs
 
 
-def has_listing_files(apple, play, rules, play_locales):
-    if (listing.has_apple_app_metadata(apple["metadata"], rules)
-            or listing.apple_locales(apple, rules, files_only=True)
+def has_listing_files(apple, play, rules):
+    if (listing.has_listing_file("apple", apple, rules) or listing.has_listing_file("play", play, rules)
             or any(apple_assets.header_files(apple, loc) for loc in apple_assets.header_locales(apple))):
         return True
-    for tree in (apple, play):
-        if any(listing.images(folder) for folder in tree["storeAssets"].glob("*/screenshots/*")):
-            return True
-    for locale in play_locales:
-        if (any((locale / (field["stem"] + ".txt")).is_file() for field in specs.fields(rules, "play", "locale"))
-                or any(path.is_file() for path in (locale / "changelogs").glob("*.txt"))
-                or listing.images(locale / "images")
-                or any(listing.images(folder) for folder in (locale / "images").glob("*") if folder.is_dir())):
-            return True
-    return False
+    return any(listing.images(folder) for tree in (apple, play) for folder in tree["storeAssets"].glob("*/screenshots/*"))
 
 
 def collect(root, as_of, ios_sdk, verbose=False, coverage_view=None):
@@ -145,7 +135,7 @@ def collect(root, as_of, ios_sdk, verbose=False, coverage_view=None):
             entry = coverage.get("play", {}).get(code, {})
             yield from rules_check.play_shots(root, code, rules, req, play_tree,
                                               entry.get("screenshots", {}), coverage_only=True)
-    if not (apple or play) or not has_listing_files(apple_tree, play_tree, rules, play_locales):
+    if not (apple or play) or not has_listing_files(apple_tree, play_tree, rules):
         yield "FAIL", f"no App Store or Google Play listing was found under {display} — nothing to validate"
     if verbose:
         yield from req.evidence()

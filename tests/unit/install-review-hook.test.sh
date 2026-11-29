@@ -92,6 +92,8 @@ remove_fixture "$T"
 make_kit() {
   mkdir -p "$1/scripts/package"
   ln -s "$SCRIPTS/lib" "$1/scripts/lib"
+  # Staged layout selection reads the bundled store rules, as in a real kit.
+  ln -s "$SKILL_DIR/specs" "$1/specs"
   echo "$2" > "$1/VERSION"
   cat > "$1/scripts/package/build-review.sh" <<'BUILD'
 #!/bin/bash
