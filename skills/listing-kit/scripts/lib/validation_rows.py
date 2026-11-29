@@ -1,5 +1,6 @@
 """Collect a complete validation transcript using one snapshot of the effective rules."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -45,6 +46,9 @@ def collect(root, as_of, ios_sdk, verbose=False, coverage_view=None):
     req = detect.Requirements(root, rules, as_of, ios_sdk)
     req.verbose = verbose
     for error in req.errors:
+        yield "FAIL", error
+    # A plan that could not be read is replaced by its default layout in the review view.
+    for error in json.loads(os.environ.get("LK_REVIEW_PLAN_ERRORS") or "[]"):
         yield "FAIL", error
     trees = listing.paths(root)
     apple_tree, play_tree = trees["apple"], trees["play"]

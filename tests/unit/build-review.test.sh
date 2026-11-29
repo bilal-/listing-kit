@@ -288,6 +288,22 @@ assert_contains "$PAGE" 'id="p-iOS"'
 assert_not_contains "$PAGE" 'id="p-empty"'
 rm -rf "$T"
 
+it "a malformed listing.json still produces a page that shows the error"
+new_tempdir T; cp -R "$APP/fastlane" "$T/"; mkdir -p "$T/.listing-kit"
+printf '{not json' > "$T/.listing-kit/listing.json"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 0 "$RC"
+assert_file "$T/listing-review.html"
+PAGE="$(cat "$T/listing-review.html" 2>/dev/null)"
+assert_contains "$PAGE" 'Listing has failures'
+assert_contains "$PAGE" 'listing.json invalid; platform overrides ignored: .listing-kit/listing.json: Expecting property name'
+assert_contains "$PAGE" 'data-p="Android"'
+OUT="$(bash "$SCRIPTS/validate/validate-listing.sh" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" 'listing.json invalid; platform overrides ignored: .listing-kit/listing.json: Expecting property name'
+assert_contains "$OUT" 'LISTING HAS FAILURES'
+rm -rf "$T"
+
 it "shows escaped crash output and accepts only matching terminal verdicts"
 new_tempdir SHIM_ROOT
 SHIM="$SHIM_ROOT/scripts"
