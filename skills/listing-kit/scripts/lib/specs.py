@@ -520,20 +520,6 @@ def image_output(rule, output):
     return encoder, str(depth), "on" if alpha else "off"
 
 
-def promotion_crop(width, height, ratios):
-    # Retain the largest rectangle matching one of the accepted orientations.
-    candidates = []
-    for ratio in ratios:
-        reduced = Fraction(*map(int, ratio.split(":")))
-        x, y = reduced.numerator, reduced.denominator
-        scale = min(width // x, height // y)
-        if scale:
-            candidates.append((scale * x, scale * y))
-    if not candidates:
-        raise SpecsError("capture is too small for the promotion ratios")
-    return max(candidates, key=lambda size: size[0] * size[1])
-
-
 if __name__ == "__main__":
     a = sys.argv[1:]
     try:
@@ -544,10 +530,6 @@ if __name__ == "__main__":
             print("store rules verified " + verified)
             if stale:
                 print(f"store rules are {age} days old: update listing-kit")
-        elif a[:1] == ["play-crop"] and len(a) == 4:
-            phone = slot(load("."), "play", "phone")
-            w, h = promotion_crop(int(a[1]), int(a[2]), phone["promotion"]["ratios"])
-            print("\t".join((f"{w}x{h}", *image_output(phone, a[3]))))
         elif a[:1] == ["feature-graphic"] and len(a) == 2:
             graphic = next(g for g in load(".")["stores"]["play"]["graphics"] if g["id"] == "featureGraphic")
             print("\t".join(("{}x{}".format(*graphic["size"]), *image_output(graphic, a[1]))))
