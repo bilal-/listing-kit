@@ -16,14 +16,14 @@ def cases(root):
     rules = lk.specs.load()
     example = ROOT / "examples/expo-recipe-box/fastlane"
     apple = {}
-    # S3's fastlane 2.242.0 display types for the slots present in the example.
-    display_types = {"iphone-di-large": "APP_IPHONE_67", "iphone-di-medium": "APP_IPHONE_61",
-                     "ipad-13": "APP_IPAD_PRO_3GEN_129"}
     for path in (example / "screenshots").rglob("*"):
         if path.suffix.lower() in lk.IMAGE:
             rel = path.relative_to(example / "screenshots").as_posix()
-            slot = lk.specs.apple_slot_for_file(rules, *lk.imginfo.image_info(path)[:2], rel)
-            apple[rel] = display_types[slot["id"]]
+            apple[rel] = lk.deliver_display(path, "screenshots/" + rel)
+    shared_ipad = Path(__file__).with_name("ipad-2048x2732.png")
+    ipad = {name: lk.deliver_display(shared_ipad, "screenshots/en-US/" + name)
+            for name in ("APP_IPAD_PRO_129-01.png", "iPad Pro (12.9-inch) (2nd generation).png",
+                         "01.png")}
     for store, action in (("apple", "deliver"), ("play", "supply")):
         target = lk.Store(store, "test.example", root, {}, rules, {}, {}, "production", "7", root / "key")
         calls = []
@@ -50,7 +50,7 @@ def cases(root):
             calls.append(lk.upload_args(target, {"metadata/en-US/title.txt": Path("title.txt")}, root))
         commands[action] = sorted({args[1] for args in calls})
         options[action] = sorted({arg[2:] for args in calls for arg in args if arg.startswith("--")})
-    return dict(options=options, apple=apple, commands=commands, play_review=play_review)
+    return dict(options=options, apple=apple, ipad=ipad, commands=commands, play_review=play_review)
 
 
 if __name__ == "__main__":

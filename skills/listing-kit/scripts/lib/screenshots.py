@@ -18,6 +18,21 @@ class Shot(NamedTuple):
     manual: bool = False
 
 
+def apple_folder_error(platform, path, slot, size):
+    if platform == "appleTV" and slot and slot["id"] == "vision-pro":
+        return (f"{path.name}: deliver files a 3840x2160 path containing 'vision' as Apple Vision Pro; "
+                 "rename this Apple TV screenshot")
+    if (not slot or platform == "appleTV" and slot.get("folder") != platform
+          # deliver accepts iMessage only for iPhone and iPad displays, not Duo or 3.5-inch.
+          or platform == "iMessage" and not (slot["id"].startswith(("iphone-", "ipad-"))
+                                             and not slot["id"].startswith(("iphone-duo-", "iphone-home-3-5")))):
+        return "{}: {}x{} is not an App Store screenshot size for this folder".format(path.name, *size)
+    if (list(size) in slot.get("consoleOnlySizes", []) or
+          (slot.get("orientation") != "fixed" and list(reversed(size)) in slot.get("consoleOnlySizes", []))):
+        return "{}: fastlane cannot classify {}x{}; use the console route".format(path.name, *size)
+    return ""
+
+
 def active(root, store, locale, rules, deferred=(), nonempty=os.path.getsize, tree=None, suffixes=None):
     root = Path(root)
     tree = tree if tree is not None else listing.paths(root)[store]
@@ -31,15 +46,7 @@ def active(root, store, locale, rules, deferred=(), nonempty=os.path.getsize, tr
                 slot = specs.apple_slot_for_file(rules, *size, str(relative), suffixes)
                 if framed and not path.stem.lower().endswith("_framed") and not (slot and slot["id"] == "watch"):
                     continue
-                error = ""
-                if platform == "appleTV" and slot and slot["id"] == "vision-pro":
-                    error = (f"{path.name}: deliver files a 3840x2160 path containing 'vision' as Apple Vision Pro; "
-                             "rename this Apple TV screenshot")
-                elif (not slot or platform == "appleTV" and slot.get("folder") != platform
-                      # deliver accepts iMessage only for iPhone and iPad displays, not Duo or 3.5-inch.
-                      or platform == "iMessage" and not (slot["id"].startswith(("iphone-", "ipad-"))
-                                                         and not slot["id"].startswith(("iphone-duo-", "iphone-home-3-5")))):
-                    error = "{}: {}x{} is not an App Store screenshot size for this folder".format(path.name, *size)
+                error = apple_folder_error(platform, path, slot, size)
                 # Folder errors come first: a deferred slot must not hide a file deliver would misfile.
                 if not error and slot["id"] in deferred:
                     continue

@@ -324,8 +324,9 @@ class AppleTextContract < Minitest::Test
   end
 
   def test_verified_fastlane_versions
-    %w[2.240.1 2.241.0 2.242.0].each { |v| AppleTextUpload.verify_fastlane!(v) }
-    %w[2.240.0 2.242.1].each do |v|
+    versions = File.readlines(File.expand_path("../../skills/listing-kit/scripts/fastlane/verified-versions.txt", __dir__), chomp: true)
+    versions.each { |v| AppleTextUpload.verify_fastlane!(v) }
+    %w[2.240.0 2.241.0 2.242.1].each do |v|
       error = assert_raises(AppleTextUpload::Refusal) { AppleTextUpload.verify_fastlane!(v) }
       assert_includes error.message, v
     end

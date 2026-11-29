@@ -11,7 +11,7 @@ module AppleTextUpload
   LOCALE = /\A[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\z/
   ID = /\A[A-Za-z0-9-]{1,128}\z/.freeze
   STATE = /\A[A-Z_]{1,64}\z/.freeze
-  VERIFIED_FASTLANE = (Gem::Version.new("2.240.1")..Gem::Version.new("2.242.0")).freeze
+  VERIFIED_FASTLANE = File.readlines(File.join(__dir__, "verified-versions.txt"), chomp: true).freeze
   WRITE_STATES = %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED].freeze
 
   class Refusal < StandardError; end
@@ -51,7 +51,7 @@ module AppleTextUpload
   end
 
   def self.verify_fastlane!(loaded)
-    raise Refusal, "unsupported fastlane #{loaded}" unless VERIFIED_FASTLANE.cover?(Gem::Version.new(loaded))
+    raise Refusal, "unsupported fastlane #{loaded}" unless VERIFIED_FASTLANE.include?(loaded)
   end
 
   def self.by_locale(resources)

@@ -116,6 +116,7 @@ _SLOT_FIELDS = {
     "framing": ("allowed", "forbidden").__contains__, "upload": _UPLOAD.__contains__,
     "lifecycle": ("active", "console-only", "legacy").__contains__, "note": _string,
     "min": _count, "max": _positive, "side": _range, "sizes": _list_of(_size),
+    "consoleOnlySizes": _list_of(_size),
     "ratio": _ratio, "ratios": _list_of(_ratio), "minPerSize": _positive, "minSize": _size, "defaultSize": _size,
     "maxRatio": lambda v: type(v) in (float, int) and v >= 1,
     "orientation": ("fixed", "either").__contains__, "capture": _capture,

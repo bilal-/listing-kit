@@ -440,6 +440,12 @@
      },
      {
       "id": "ipad-11",
+      "consoleOnlySizes": [
+       [
+        1512,
+        2316
+       ]
+      ],
       "label": "iPad 11\"",
       "sizes": [
        [

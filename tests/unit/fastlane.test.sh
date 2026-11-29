@@ -2,6 +2,7 @@
 source "$(dirname "$0")/../helpers.sh"
 new_tempdir fixture
 new_stubdir
+export FL_TEST_VERSION="$(tail -n 1 "$SCRIPTS/fastlane/verified-versions.txt")"
 export FL_FIXTURE="$fixture"
 for tool in bash basename cat chmod cmp cp dirname find git grep head mkdir mktemp mv od python3 rm sleep sort tail touch tr uniq wc; do
   executable="$(type -P "$tool")" && [ "${executable#/}" != "$executable" ] &&
@@ -98,7 +99,7 @@ if apple_writer:
 if args == ["--version"]:
     if (base / "bad-version").exists():
         sys.exit(1)
-    print(os.environ.get("FL_VERSION_OUTPUT", "fastlane 2.242.0"))
+    print(os.environ.get("FL_VERSION_OUTPUT", "fastlane " + os.environ["FL_TEST_VERSION"]))
 elif args[1] in ("init", "download_metadata", "download_screenshots"):
     if (base / "deny").exists():
         print("forbidden", opt("api_key_path").read_text())
@@ -229,7 +230,7 @@ it "setup checks selected app, pins Gemfile and stores only a private path"
 echo 'gem "fastlane"' > "$app/Gemfile"
 run_lk fastlane setup "${a[@]}" "$setup_key" "$fixture/apple.json"
 assert_eq "$rc" 0
-assert_contains "$out" "2.242.0"
+assert_contains "$out" "$FL_TEST_VERSION"
 assert_not_contains "$out" "12345678-1234-1234-1234-123456789012"
 assert_contains "$out" "apple.json"
 assert_contains "$(cat "$STUB_LOG")" "bundle exec fastlane"
