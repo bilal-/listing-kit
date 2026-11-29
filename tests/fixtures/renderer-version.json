@@ -19,7 +19,7 @@
     "scripts/lib/imginfo.py:_png": "1372eea2932813f003d18a07015d26a1f75ac396c1908461dddcbe3a6f1798eb",
     "scripts/lib/imginfo.py:_png_passes": "c69a0aa04c13805828abf2d151b76785c131cd02b65f430743f1992f3e6af5a8",
     "scripts/lib/imginfo.py:image_info": "29a1dcbab95ceb52b7f15b421c6479cd8d50a589185a7f977b847908862f5d32",
-    "scripts/lib/template_values.py": "c7bca6bdf8f412b34915c79132703391e5b978fdb3d94208d9b6df0b691bbaaa",
+    "scripts/lib/template_values.py": "7bebb930290b815ce591c11619deea3dac3914332739c6e6310e2f8bd15d7067",
     "scripts/lib/user_templates.py": "bf770716af78b15eff5080da6e305a0072a799078ae4c6907414ee075688d1c7",
     "templates/band.html": "b566620d994f0cd1faaf8e41f0d3d2b3e8525b19590b1d9b2b14b6904631f84d",
     "templates/base.css": "061e4d49e55852a4c4abc109f908158377bd91182288e616c0b97cb1193dc7f2",

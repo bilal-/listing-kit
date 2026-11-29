@@ -210,6 +210,21 @@ class FormatTwo(unittest.TestCase):
         self.assertEqual(paths, ["fastlane/screenshots/appleTV/en-US/01_one_tv.png",
                                  "fastlane/screenshots/appleTV/en-US/02_two_tv.png"])
 
+    def test_bundled_template_must_fit_the_output(self):
+        # feature, header and panel have no capture; compose rendered a blank screenshot.
+        self.data["style"] = {"mode": "framed", "template": "header"}
+        self.assertIn(("ERROR", "screens[0].template",
+                       "header cannot lay out this output (use caption-top, caption-bottom, full-bleed, band)"),
+                      self.check())
+        self.data["style"]["mode"] = "raw"
+        self.assertEqual(self.check(), [])
+        self.data["style"] = {"mode": "framed", "template": "band"}
+        self.data["graphics"] = {"play": {"featureGraphic": {"headline": {"en-US": "Hi"}, "template": "caption-top"}}}
+        self.assertIn(("ERROR", "graphics.play.featureGraphic.template",
+                       "caption-top cannot lay out this output (use feature, header)"), self.check())
+        self.data["graphics"]["play"]["featureGraphic"]["template"] = "header"
+        self.assertFalse([p for p in self.check() if p[0] == "ERROR"])
+
     def test_explicit_root_unknown_unless_and_fonts(self):
         with self.assertRaises(TypeError):
             plan.check(self.data, self.rules)
@@ -490,9 +505,9 @@ class FormatTwo(unittest.TestCase):
         self.assertEqual(m["app"]["apple"], "new.ios")
         self.assertEqual(m["captures"][0], dict(jobs[0], **target["capture"], flowPath="../../alt.yaml",
                                                  demoEntry=self.flow))
-        self.data["style"] = dict(mode="framed", template="feature", fit="contain", palette={"ink": "#000000"}, bezel={"color": "#c0c0c0"},
+        self.data["style"] = dict(mode="framed", template="band", fit="contain", palette={"ink": "#000000"}, bezel={"color": "#c0c0c0"},
                                   logo="repo:mark.png", fonts={"default": {"headline": ["bundled:Inter"], "detail": ["base.ttf"]}})
-        target["style"] = dict(template="panel", fit="cover", palette={"detail": "#808080"})
+        target["style"] = dict(template="full-bleed", fit="cover", palette={"detail": "#808080"})
         screen["style"] = dict(template="caption-top", bezel={"bleed": True}, fonts={"zh": {"detail": ["repo:zh.ttf"]}})
         screen.update(detail={"zh": "詳"}, altText={"en-US": ""})
         self.data["screens"].append(dict(id="panel", panel=dict(headline={"en-US": "End"}, rows=[
