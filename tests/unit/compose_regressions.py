@@ -78,7 +78,7 @@ class Composer(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
+        self.root = Path(temp.name).resolve()
         self.kit = self.root / ".listing-kit"
         self.kit.mkdir()
         self.out = self.root / "shots/a.png"
@@ -231,6 +231,7 @@ class Composer(unittest.TestCase):
                     LK_BROWSER_TIMEOUT="0.5", PID_FILE=str(pid_file)):
                 raw = dict(self.rec, outputPath=f"shots/raw-{i}.png")
                 for include_raw in (False, True):
+                    pid_file.unlink(missing_ok=True)
                     self.man["outputs"] = frames + ([raw] if include_raw else [])
                     self.assertEqual(self.run_cli(), 1 if include_raw else 3, self.log)
                     for frame in frames:
@@ -239,7 +240,9 @@ class Composer(unittest.TestCase):
                         self.assertEqual(len(reasons), 1, self.log)
                         self.assertIn("LK_BROWSER", reasons[0])
                         self.assertIn(str(path), reasons[0])
-                    if path == silent:
+                    # Under load the timeout can kill the shell before it
+                    # records its PID; then there is no process left to check.
+                    if path == silent and pid_file.exists():
                         with self.assertRaises(ProcessLookupError):
                             os.kill(int(pid_file.read_text()), 0)
                 self.assertTrue((self.root / raw["outputPath"]).is_file())
