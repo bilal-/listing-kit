@@ -264,6 +264,20 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "9 screenshots (Play max is 8"
 remove_fixture "$T"
 
+it "Apple TV screenshots under <locale>/appleTV/ fail with the folder deliver reads"
+apple_only; png "$T/fastlane/screenshots/en-US/appleTV/01_home_tv.png" 1920 1080 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "move its files to screenshots/appleTV/en-US/"
+remove_fixture "$T"
+
+it "an Apple TV screenshot whose path says vision fails with a rename hint"
+apple_only; png "$T/fastlane/screenshots/appleTV/en-US/01_television_tv.png" 3840 2160 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "rename this Apple TV screenshot"
+remove_fixture "$T"
+
 it "a Play graphic whose name differs only in case fails with a rename hint"
 play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?

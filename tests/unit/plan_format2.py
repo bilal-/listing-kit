@@ -199,8 +199,16 @@ class FormatTwo(unittest.TestCase):
 
     def test_tv_vision_filename(self):
         classify = lambda p: specs.apple_slot_for_file(self.rules, 3840, 2160, p)["id"]
-        self.assertEqual(classify("en-US/appleTV/01_television_tv.png"), "apple-tv")
+        # deliver 2.242 checks only path_lower.include?("vision"), even under appleTV/.
+        self.assertEqual(classify("appleTV/en-US/01_television_tv.png"), "vision-pro")
+        self.assertEqual(classify("appleTV/en-US/01_home_tv.png"), "apple-tv")
         self.assertEqual(classify("en-US/01_vision.png"), "vision-pro")
+
+    def test_tv_screen_named_like_vision_is_rejected(self):
+        self.target.update(id="tv", store="apple", slot="apple-tv", size=[3840, 2160])
+        self.data["screens"][0]["id"] = "television"
+        self.assertIn(("ERROR", "tv/television", "Apple upload path selects vision-pro instead of apple-tv"),
+                      self.check())
 
     def test_apple_tv_outputs_use_the_folder_deliver_reads(self):
         # deliver expands screenshots/appleTV/<locale>/ and never reads <locale>/appleTV/.

@@ -34,7 +34,10 @@ def active(root, store, locale, rules, deferred=(), nonempty=os.path.getsize, tr
                 if slot and slot["id"] in deferred:
                     continue
                 error = ""
-                if not slot or platform == "appleTV" and slot.get("folder") != platform:
+                if platform == "appleTV" and slot and slot["id"] == "vision-pro":
+                    error = (f"{path.name}: deliver files a 3840x2160 path containing 'vision' as Apple Vision Pro; "
+                             "rename this Apple TV screenshot")
+                elif not slot or platform == "appleTV" and slot.get("folder") != platform:
                     error = "{}: {}x{} is not an App Store screenshot size for this folder".format(path.name, *size)
                 yield Shot(path, "iMessage" if platform == "iMessage" else "", slot, size, error)
     else:

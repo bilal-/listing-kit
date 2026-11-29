@@ -87,6 +87,10 @@ def apple_shots(root, locale, rules, requirements, deferred=(), tree=None, plann
     message_counts = Counter()
     base = rules["stores"]["apple"]["screenshots"]
     selected = []
+    shots_dir = (tree if tree is not None else listing.paths(Path(root))["apple"])["screenshots"]
+    for platform, directory in listing.misplaced_apple_dirs(shots_dir, locale, rules):
+        yield "FAIL", (f"screenshots/{locale}/{platform}/ is not read by fastlane deliver; "
+                       f"move its files to screenshots/{platform}/{locale}/")
     for shot in screenshots.active(root, "apple", locale, rules, deferred, tree=tree, suffixes=suffixes):
         if shot.manual and shot.error:
             yield "FAIL", shot.error
