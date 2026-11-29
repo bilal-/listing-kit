@@ -101,6 +101,33 @@ open(path, "wb").write(data)
 PY
 }
 
+it "staged media headers reject invalid PNG and JPEG framing before image data"
+if python3 - "$SCRIPTS/lib" <<'PYTEST'
+import io, struct, sys, zlib
+sys.path.insert(0, sys.argv[1])
+import imginfo
+
+def png(w=20, ct=2, crc_error=0, following=b"IDAT"):
+    ihdr = b"IHDR" + struct.pack(">IIBBBBB", w, 20, 8, ct, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + ihdr +
+            struct.pack(">I", zlib.crc32(ihdr) ^ crc_error) + struct.pack(">I4s", 0, following))
+
+def jpeg(w=20, h=20, prefix=b""):
+    frame = struct.pack(">BHHB", 8, h, w, 1) + bytes([1, 17, 0])
+    return b"\xff\xd8" + prefix + b"\xff\xc0" + struct.pack(">H", len(frame) + 2) + frame
+
+def header(data):
+    return imginfo.stream_info(io.BytesIO(data))
+
+assert header(png()) == (20, 20, 8, 2)
+assert header(jpeg()) == (20, 20, 8, 0)
+for data in (png(crc_error=1), png(ct=1), png(w=4000000),
+             png(following=b"acTL") + bytes(4) + struct.pack(">I4s", 0, b"IDAT"),
+             jpeg(prefix=b"garbage"), jpeg(prefix=b"\xff\xd9"), jpeg(w=20000, h=20000)):
+    assert header(data) == imginfo.UNKNOWN, repr(data)
+PYTEST
+then pass; else fail; fi
+
 it "rejects a 41-byte truncated PNG (IHDR + IDAT header only)"
 make_png "$TMP/trunc41.png" 1206 2622 8 2 0 41byte
 assert_eq 41 "$(wc -c < "$TMP/trunc41.png" | tr -d ' ')" "fixture is 41 bytes"

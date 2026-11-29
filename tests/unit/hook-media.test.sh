@@ -7,6 +7,7 @@ python3 -I -B - "$T" "$SKILL_DIR" <<'PY'
 import os
 from pathlib import Path
 import struct
+import zlib
 import subprocess
 import sys
 from unittest.mock import patch
@@ -22,8 +23,9 @@ folder.mkdir(parents=True)
 for index in range(200):
     path = folder / ("%03d.png" % index)
     with path.open("wb") as stream:
-        stream.write(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">IIBBBBB", 1206, 2622, 8, 2, 0, 0, 0))
-        stream.write(b"\0" * 4 + struct.pack(">I", index) + b"IDAT")
+        ihdr = b"IHDR" + struct.pack(">IIBBBBB", 1206, 2622, 8, 2, 0, 0, 0)
+        stream.write(b"\x89PNG\r\n\x1a\n\0\0\0\r" + ihdr)
+        stream.write(struct.pack(">II4s", zlib.crc32(ihdr), index, b"IDAT"))
         stream.truncate(1024 * 1024)
 subprocess.run(["git", "add", "fastlane"], check=True)
 real_popen = subprocess.Popen
