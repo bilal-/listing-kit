@@ -18,7 +18,7 @@ SH
 chmod +x "$STUB_BIN/xcrun"
 types() { printf '%s\n' '{"devicetypes":[{"identifier":"com.apple.CoreSimulator.SimDeviceType.iPhone-Duo","minRuntimeVersionString":"27.1.0","maxRuntimeVersionString":"27.9.0"}]}' > "$T/types.json"; }
 runtimes() { printf '%s\n' '{"runtimes":[{"identifier":"com.apple.CoreSimulator.SimRuntime.iOS-27-1","version":"27.1","isAvailable":true}]}' > "$T/runtimes.json"; }
-probe() { PATH="$STUB_BIN:$PATH" "$PYTHON" "$SUT"; }
+probe() { PATH="$STUB_BIN:$PATH" "$PYTHON" "$SUT" "$@"; }
 types; runtimes
 
 it 'missing Xcode gracefully defers without a traceback'
@@ -79,5 +79,8 @@ mkdir -p "$T/.listing-kit"
 echo '{"conditions":{"iosSdkBelow:26.0":"Older SDK"},"stores":{"apple":{"screenshots":{"slots":[{"id":"iphone-duo-outer","required":{"rule":"if","condition":"supportsIphone","from":"2027-04-01","unless":"iosSdkBelow:26.0"},"capture":{"deviceType":"Custom Duo"}}]}}}}' > "$T/.listing-kit/specs.override.json"
 sed 's/iPhone-Duo/Custom-Duo/' "$T/types.json" > "$T/types.new"; mv "$T/types.new" "$T/types.json"
 OUT="$(cd "$T" && DUO_SDK=26.0 probe)"; assert_eq 0 "$?"
+assert_contains "$OUT" "SimDeviceType.Custom-Duo"
+it "explicit app root selects its overrides from another directory"
+OUT="$(DUO_SDK=26.0 probe "$T")"; assert_eq 0 "$?"
 assert_contains "$OUT" "SimDeviceType.Custom-Duo"
 summary

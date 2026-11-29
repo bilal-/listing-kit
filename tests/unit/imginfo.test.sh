@@ -101,6 +101,76 @@ open(path, "wb").write(data)
 PY
 }
 
+it "staged media headers reject invalid PNG and JPEG framing before image data"
+if python3 - "$SCRIPTS/lib" <<'PYTEST'
+import io, struct, sys, zlib
+sys.path.insert(0, sys.argv[1])
+import imginfo
+
+def png(w=20, ct=2, crc_error=0, following=b"IDAT"):
+    ihdr = b"IHDR" + struct.pack(">IIBBBBB", w, 20, 8, ct, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + ihdr +
+            struct.pack(">I", zlib.crc32(ihdr) ^ crc_error) + struct.pack(">I4s", 0, following))
+
+def jpeg(w=20, h=20, prefix=b""):
+    frame = struct.pack(">BHHB", 8, h, w, 1) + bytes([1, 17, 0])
+    return b"\xff\xd8" + prefix + b"\xff\xc0" + struct.pack(">H", len(frame) + 2) + frame
+
+def header(data):
+    return imginfo.stream_info(io.BytesIO(data))
+
+assert header(png()) == (20, 20, 8, 2)
+assert header(jpeg()) == (20, 20, 8, 0)
+for data in (png(crc_error=1), png(ct=1), png(w=4000000),
+             png(following=b"acTL") + bytes(4) + struct.pack(">I4s", 0, b"IDAT"),
+             jpeg(prefix=b"garbage"), jpeg(prefix=b"\xff\xd9"), jpeg(w=20000, h=20000)):
+    assert header(data) == imginfo.UNKNOWN, repr(data)
+PYTEST
+then pass; else fail; fi
+
+it "one Apple screenshot is inflated once across validation and refreshed after replacement"
+app="$TMP/validation"
+shots="$app/fastlane/screenshots/en-US"
+mkdir -p "$shots"
+fake_png "$shots/01_home.png" 1206 2622
+echo '{"apple":{"en-US":{"screenshots":{}}}}' > "$app/coverage.json"
+if LK_NO_IMAGEMAGICK=1 python3 - "$SCRIPTS/lib" "$app" <<'PYTEST'
+from datetime import date
+import os, sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, sys.argv[1])
+import imginfo, validation_rows
+root = Path(sys.argv[2])
+shot = root / "fastlane/screenshots/en-US/01_home.png"
+with patch.object(imginfo.zlib, "decompressobj", wraps=imginfo.zlib.decompressobj) as inflate:
+    list(validation_rows.collect(root, date(2026, 11, 26), None, coverage_view=root / "coverage.json"))
+    assert inflate.call_count == 1, "inflates per validation: %d" % inflate.call_count
+    # Same size and mtime, different inode.
+    st = shot.stat()
+    tmp = shot.with_suffix(".tmp")
+    tmp.write_bytes(shot.read_bytes())
+    os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
+    tmp.replace(shot)
+    assert imginfo.image_info(shot)[:2] == (1206, 2622)
+    assert inflate.call_count == 2
+    os.utime(shot, ns=(st.st_atime_ns, st.st_mtime_ns + 1000000000))
+    assert imginfo.image_info(shot)[:2] == (1206, 2622)
+    assert inflate.call_count == 3
+    mtime = shot.stat().st_mtime_ns
+    shot.write_bytes(b"damaged")
+    os.utime(shot, ns=(st.st_atime_ns, mtime))
+    assert imginfo.image_info(shot) == imginfo.UNKNOWN
+PYTEST
+then pass; else fail; fi
+
+it "decode works independently of app store rules"
+mkdir -p "$app/.listing-kit"
+echo 'invalid' > "$app/.listing-kit/specs.override.json"
+OUT="$(cd "$app" && LK_NO_IMAGEMAGICK=1 python3 "$SUT" --decode "$shots/01_home.png")"
+assert_eq 0 "$?"
+assert_eq "$(printf 'bad\t%s' "$shots/01_home.png")" "$OUT"
+
 it "rejects a 41-byte truncated PNG (IHDR + IDAT header only)"
 make_png "$TMP/trunc41.png" 1206 2622 8 2 0 41byte
 assert_eq 41 "$(wc -c < "$TMP/trunc41.png" | tr -d ' ')" "fixture is 41 bytes"

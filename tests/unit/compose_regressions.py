@@ -192,6 +192,10 @@ class Composer(unittest.TestCase):
             self.assertEqual(self.run_cli(), 0, self.log)
         self.assertEqual(self.out.read_bytes(), png())
 
+    def test_compose_honors_disabled_imagemagick(self):
+        with patch.dict(os.environ, LK_NO_IMAGEMAGICK="1"), patch("shutil.which", return_value="/bin/magick"):
+            self.assertIsNone(compose.magick())
+
     def test_raw_only_never_checks_for_a_browser(self):
         with patch.object(cdp, "find_browser", side_effect=AssertionError("browser lookup")), \
              patch.object(compose, "magick", return_value=True), patch.object(compose, "build", return_value=png()):
@@ -252,6 +256,42 @@ class Composer(unittest.TestCase):
             self.assertEqual(self.run_cli("--adopt"), 3, self.log)
         self.assertNotIn("adopting shots/a.png", self.log)
         self.assertEqual(self.out.read_bytes(), b"keep")
+
+    def test_preview_reports_unsupported_and_symlinked_icons_per_output(self):
+        source = self.root / "icon.tiff"
+        source.write_bytes(b"unknown format")
+        link = self.root / "icon.png"
+        link.symlink_to(self.raw)
+        for path in (source, link):
+            self.man["outputs"].append(dict(kind="graphic", slotId="icon", size=[2, 2],
+                                            outputPath="shots/" + path.name, **{"from": path.name}))
+        self.assertEqual(self.run_cli("--preview"), 1, self.log)
+        page = (self.kit / "preview.html").read_text()
+        self.assertEqual(page.count("<iframe"), 1)
+        self.assertEqual(page.count("<figure>"), 3)
+        self.assertIn("unsupported preview image", page)
+        self.assertIn("shots/icon.png:", self.log)
+
+    def test_preview_keeps_valid_outputs_after_template_errors(self):
+        frame = dict(self.rec, styleMode="framed", outputPath="shots/b.png")
+        user = dict(frame, template="custom", outputPath="shots/c.png")
+        self.man["outputs"].extend([frame, user])
+        with patch.object(compose.plan, "compose_inputs", return_value=(self.man, {"custom": Mock()}, {})), \
+                patch.object(render, "page_assets", side_effect=render.RenderError("invalid <font>")), \
+                patch.object(render, "open_browser", return_value=(Mock(), Mock())), \
+                patch.object(render, "render", side_effect=render.RenderError("invalid layout")):
+            self.assertEqual(self.run_cli("--preview"), 1, self.log)
+        page = (self.kit / "preview.html").read_text()
+        self.assertIn("invalid &lt;font&gt;", page)
+        self.assertIn("invalid layout", page)
+        self.assertEqual(page.count("<iframe"), 1)
+
+    def test_user_preview_missing_browser(self):
+        self.man["outputs"].append(dict(self.rec, styleMode="framed", template="custom", outputPath="shots/b.png"))
+        with patch.object(compose.plan, "compose_inputs", return_value=(self.man, {"custom": Mock()}, {})), \
+                patch.dict(os.environ, LK_BROWSER=str(self.root / "missing")):
+            self.assertEqual(self.run_cli("--preview"), 3, self.log)
+        self.assertEqual((self.kit / "preview.html").read_text().count("<iframe"), 1)
 
     def test_unsuccessful_preview_does_not_report_adoption(self):
         preview = self.kit / "preview.html"
@@ -570,6 +610,22 @@ class Layout(unittest.TestCase):
         font = str(next((ROOT / "skills/listing-kit").rglob("*.ttf")))
         return render.render(self.renderer, template, kw.pop("size", (600, 300)), "en-US",
                              {"palette": palette}, dict(headline=[font], detail=[font]), text, **kw)[1]
+
+    def test_device_crop_uses_css_object_fit(self):
+        for fit, crop in (("fill", 0), ("contain", 0), ("scale-down", 0), ("none", 0.5), ("cover", 0.75)):
+            with self.subTest(fit=fit):
+                page = ('<img data-check="device" src="/raw.png" '
+                        'style="width:20px;height:20px;object-fit:%s">' % fit)
+                assets = {"/index.html": page.encode(), "/raw.png": png(40, 10)}
+                _, info = self.renderer.render(assets, 100, 100, probe=render.PROBE + "(true)")
+                self.assertAlmostEqual(info["device"]["crop"], crop)
+
+    def test_device_wrapper_without_image_reports_template_problem(self):
+        assets = {"/index.html": b'<div data-check="device"></div>'}
+        with patch.object(render, "page_assets", return_value=assets):
+            _, report = render.render(self.renderer, "custom", (100, 100), "en-US", {},
+                                      {"headline": [], "detail": []}, {}, user=True)
+        self.assertIn("data-check=device requires an img", report["problems"])
 
     def test_preview_frame_paints_inline_template(self):
         font = str(next((ROOT / "skills/listing-kit").rglob("*.ttf")))

@@ -56,9 +56,10 @@ def probe(device, threshold):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
+    parser.add_argument("app_root", nargs="?", default=".")
+    args = parser.parse_args()
     try:
-        slot = specs.slot(specs.load("."), "apple", "iphone-duo-outer")
+        slot = specs.slot(specs.load(args.app_root), "apple", "iphone-duo-outer")
         device = slot["capture"]["deviceType"]
         condition = slot["required"].get("unless", "")
         threshold = condition.split(":", 1)[1] if condition.startswith("iosSdkBelow:") else None

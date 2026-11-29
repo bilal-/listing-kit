@@ -92,12 +92,15 @@ def ios_device(job, pin, dry_run):
     runtime = job["runtime"]
     for runtime_id, name, udid, state in ios_inventory():
         available.add(name)
-        version = runtime_id.rsplit("iOS-", 1)[-1].replace("-", ".")
-        if runtime and runtime not in (runtime_id, version, "iOS " + version):
+        suffix = runtime_id.rsplit(".", 1)[-1]
+        platform, _, number = suffix.partition("-")
+        version = number.replace("-", ".")
+        if runtime and runtime not in (runtime_id, version, platform + " " + version):
             continue
         if (not wanted or name == wanted) and (not pin or pin == udid):
             if state in ("Booted", "Shutdown"):
-                candidates.append((state, udid))
+                version_key = tuple(int(n) for n in number.split("-")) if re.fullmatch(r"\d+(?:-\d+)*", number) else ()
+                candidates.append((state, version_key, udid))
 
     if not wanted and not pin:
         raise CaptureError("set capture.deviceType or select an iOS simulator with --device")
@@ -109,7 +112,7 @@ def ios_device(job, pin, dry_run):
         raise CaptureError(f"No available simulator matches {label} (device {pin or 'auto'}, "
                            f"runtime {runtime or 'any'}). Available types: "
                            f"{', '.join(sorted(available)) or 'none'}. To create one: {create}")
-    state, udid = min(candidates, key=lambda item: item[0] != "Booted")
+    state, _, udid = max(candidates, key=lambda item: (item[0] == "Booted", item[1] if item[0] == "Shutdown" else ()))
     if not dry_run and state == "Shutdown":
         command("xcrun", "simctl", "boot", udid)
         command("xcrun", "simctl", "bootstatus", udid, "-b")
