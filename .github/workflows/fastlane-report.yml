@@ -7,6 +7,8 @@ on:
 # Read only the artifact name. This privileged job never checks out or runs PR code.
 jobs:
   report:
+    # A pull request can break the contract on purpose; only report runs on main and schedules.
+    if: github.event.workflow_run.event != 'pull_request'
     permissions:
       actions: read
       issues: write
