@@ -1,5 +1,5 @@
 {
   "name": "listing-kit",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Keep App Store and Google Play listings in git with the app. Plan and capture screenshots, compose store graphics, and review fastlane metadata for native iOS, Android, Flutter, React Native and Expo apps."
 }
