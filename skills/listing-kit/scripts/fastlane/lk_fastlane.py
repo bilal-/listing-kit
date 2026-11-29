@@ -33,6 +33,7 @@ import imginfo
 import listing
 import plan
 from review_inputs import write_view_plan
+import screenshots as screenshot_files
 import secret_scan
 from sync_state import fingerprint, read_json, read_state, sha
 import specs
@@ -760,8 +761,12 @@ def working_inventory(store, require_outputs=False):
         for key, path in list(source.shots.items()):
             deferred = coverage["apple"].get(path.parent.name, {}).get("deferredScreenshots")
             if deferred:
-                slot = specs.apple_slot_for_file(store.rules, *imginfo.image_info(path)[:2], key)
-                if slot and slot["id"] in apple_assets.deferred_slots(store.rules, deferred):
+                size = imginfo.image_info(path)[:2]
+                relative = path.relative_to(store.trees["screenshots"])
+                platform = relative.parts[0] if len(relative.parts) == 3 else ""
+                slot = specs.apple_slot_for_file(store.rules, *size, str(relative))
+                if (not screenshot_files.apple_folder_error(platform, path, slot, size)
+                        and slot["id"] in apple_assets.deferred_slots(store.rules, deferred)):
                     del source.shots[key]
     return source, coverage
 

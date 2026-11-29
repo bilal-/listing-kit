@@ -102,6 +102,20 @@ class Preview(unittest.TestCase):
                     self.assertEqual(orientation in known, size not in slot.get("consoleOnlySizes", []),
                                      (slot["id"], orientation))
 
+    def test_publish_keeps_misfiled_tv_image_for_validation(self):
+        self.store.name = "apple"
+        self.store.rules = lk.specs.load()
+        self.store.trees = {"metadata": self.root / "metadata", "screenshots": self.root / "screenshots"}
+        shot = self.store.trees["screenshots"] / "appleTV/en-US/television.png"
+        shot.parent.mkdir(parents=True)
+        shot.write_bytes(b"image")
+        legacy = self.root / lk.apple_assets.LEGACY
+        legacy.parent.mkdir()
+        legacy.write_text('{"apple":{"en-US":{"deferredScreenshots":{"Apple Vision Pro":"later"}}}}')
+        with patch.object(lk.imginfo, "image_info", return_value=(3840, 2160)):
+            inventory, _ = lk.working_inventory(self.store)
+        self.assertIn("screenshots/appleTV/en-US/television.png", inventory.shots)
+
 
 if __name__ == "__main__":
     unittest.main()
