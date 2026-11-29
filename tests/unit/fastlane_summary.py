@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills/listing-kit/scripts/fastlane"))
 import lk_fastlane as lk
@@ -54,6 +55,18 @@ class Preview(unittest.TestCase):
         # Old lock files contain confirmations without a version ID.
         self.state.pop("confirmedAppleVersion", None)
         self.assertEqual(self.summary(), {key: local})
+
+    def test_summary_inspects_each_local_and_downloaded_screenshot_once(self):
+        self.store.name = "apple"
+        key = "screenshots/en-US/01.png"
+        for inventory, name in ((self.local, "local.png"), (self.remote, "remote.png")):
+            path = self.root / name
+            path.write_bytes(b"image")
+            inventory.shots[key] = path
+        with patch.object(lk.imginfo, "image_info", return_value=(1290, 2796)) as inspect:
+            self.summary()
+        self.assertEqual([call.args[0] for call in inspect.call_args_list],
+                         [self.local.shots[key], self.remote.shots[key]])
 
 
 if __name__ == "__main__":

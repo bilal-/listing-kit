@@ -905,14 +905,18 @@ def photo_groups(store, images, downloaded=False):
     return groups
 
 
-def gallery_manifest(store, images, hashes=None):
+def gallery_manifest(store, images, hashes=None, groups=None):
+    if groups is None:
+        groups = photo_groups(store, images)
     return {"/".join(group): [[k, hashes[k] if hashes is not None else file_hash(images[k])] for k in members]
-            for group, members in photo_groups(store, images).items()}
+            for group, members in groups.items()}
 
 
-def remote_galleries(store, remote):
+def remote_galleries(store, remote, groups=None):
+    if groups is None:
+        groups = photo_groups(store, remote.shots, downloaded=True)
     return {"/".join(group): [file_hash(remote.shots[k]) for k in members]
-            for group, members in photo_groups(store, remote.shots, downloaded=True).items()}
+            for group, members in groups.items()}
 
 
 def operations(store):
@@ -1076,8 +1080,8 @@ def summary(store, local, remote, state, pending=()):
             raise ValueError("No local screenshot group matches --screenshots %s:%s" %
                              (store.name, ":".join(selector)))
         explicit.update(matches)
-    local_manifest = gallery_manifest(store, shots)
-    live_manifest = remote_galleries(store, remote)
+    local_manifest = gallery_manifest(store, shots, groups=ours)
+    live_manifest = remote_galleries(store, remote, groups=theirs)
     groups = set(ours) | set(theirs) | {tuple(k.split("/")) for k in state["remoteGalleries"]}
     for group in sorted(groups):
         key = "/".join(group)
