@@ -1,5 +1,6 @@
 """Embedded in each installed runner so path selection works even if the kit moves."""
 from functools import partial
+import fnmatch
 import hashlib
 import json
 import os
@@ -22,6 +23,11 @@ def git(*args, **kwargs):
 
 
 DISCOVERY_DIRS = (b"fastlane", b"ios/fastlane", b"android/fastlane")
+# Files that can change platform detection, beside the listing directories.
+# The review hook, its shell prefilter and the ci init path filters all use these.
+ROOT_INPUTS = (b"app.json", b"app.config.*")  # directly in the app root
+NATIVE_INPUTS = (b"*.pbxproj", b"*Info.plist", b"AndroidManifest.xml", b"build.gradle", b"build.gradle.kts",
+                 b"gradle/libs.versions.toml")  # in any app folder outside SKIP
 SKIP = {".git", ".gradle", "build", "DerivedData", "node_modules", "Pods", ".expo",
         ".dart_tool", "dist", "vendor", "Carthage", ".build", ".swiftpm", "out", ".cxx"}
 SKIP_SUFFIXES = (".framework", ".xcframework", ".xcarchive")
@@ -46,34 +52,39 @@ def in_tree(path, directories, ignorecase):
     return False
 
 
+def _matches(name, pattern, ignorecase):
+    if ignorecase:
+        name, pattern = name.lower(), pattern.lower()
+    return fnmatch.fnmatchcase(os.fsdecode(name), os.fsdecode(pattern))
+
+
 def listing_input(path, prefix, directories, ignorecase=False):
     if ignorecase:
         path, prefix = path.lower(), prefix.lower()
     if not path.startswith(prefix):
         return False
     rel = path[len(prefix):]
-    if in_tree(rel, directories, ignorecase) or rel == b"app.json":
-        return True
-    if rel.startswith(b"app.config.") and b"/" not in rel:
+    if in_tree(rel, directories, ignorecase):
         return True
     parts = rel.split(b"/")
-    native_files = (b"Info.plist", b"AndroidManifest.xml", b"build.gradle", b"build.gradle.kts")
-    if (parts[-1] not in (tuple(n.lower() for n in native_files) if ignorecase else native_files)
-            and parts[-2:] != [b"gradle", b"libs.versions.toml"] and not rel.endswith(b".pbxproj")):
-        return False
-    return not any(skipped_directory(os.fsdecode(part), ignorecase) for part in parts[:-1])
+    if len(parts) == 1 and any(_matches(rel, pattern, ignorecase) for pattern in ROOT_INPUTS):
+        return True
+    for pattern in NATIVE_INPUTS:
+        tail = pattern.split(b"/")
+        if len(parts) >= len(tail) and all(_matches(part, want, ignorecase)
+                                           for part, want in zip(parts[-len(tail):], tail)):
+            return not any(skipped_directory(os.fsdecode(part), ignorecase) for part in parts[:-1])
+    return False
 
 
 def pathspecs(prefixes, ignorecase=False):
     magic = b":(icase," if ignorecase else b":("
     specs = []
     for prefix, directories in prefixes.items():
-        specs.extend(magic + b"literal)" + prefix + name for name in
-                     (*directories, b"app.json"))
+        specs.extend(magic + b"literal)" + prefix + name for name in directories)
         escaped = re.sub(rb"([\\*?\[])", rb"\\\1", prefix)
         specs.extend(magic + b"glob)" + escaped + pattern for pattern in
-                     (b"app.config.*", b"**/*.pbxproj", b"**/Info.plist", b"**/AndroidManifest.xml",
-                      b"**/build.gradle", b"**/build.gradle.kts", b"**/gradle/libs.versions.toml"))
+                     (*ROOT_INPUTS, *(b"**/" + name for name in NATIVE_INPUTS)))
     return specs
 
 

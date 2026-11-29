@@ -66,7 +66,7 @@ Run `listing-kit handoff --open` to open the upload index. Use its text and orde
 
 ## Sync an app you own
 
-Skip store sync for the bundled example. For your own app, install fastlane (2.242.0 uses Ruby 3.2+). Apple needs an editable App Store Connect version. Play needs a first build already uploaded in Play Console. Keep the key file outside the repository. [Credentials](CREDENTIALS.md)
+Skip store sync for the bundled example. For your own app, install the newest [verified fastlane version](../skills/listing-kit/scripts/fastlane/verified-versions.txt) with Ruby 3.2+. Apple needs an editable App Store Connect version. Play needs a first build already uploaded in Play Console. Keep the key file outside the repository. [Credentials](CREDENTIALS.md)
 
 Choose the commands for your store. Replace the ID and path with your own. These examples work before a plan exists. Setup checks download access and saves the supplied key path. Pull uses it to import store text. Review conflicts before editing.
 

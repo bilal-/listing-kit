@@ -146,6 +146,43 @@ class LayoutTest(unittest.TestCase):
         self.write("android/fastlane/metadata/android/en-US/images/phoneScreenshots/01.jpg", "shot")
         self.assertEqual(self.dirs(), ["fastlane", "android/fastlane"])
 
+    def test_unread_files_are_not_listing_evidence(self):
+        # Neither deliver nor supply reads these, and validate ignores them too.
+        self.write("ios/fastlane/metadata/README.txt", "notes")
+        self.write("ios/fastlane/screenshots/en-US/old/01.png", "nested")
+        self.write("fastlane/metadata/en-US/name.txt", "Root name")
+        self.write("android/fastlane/metadata/android/notes.txt", "notes")
+        self.write("android/fastlane/metadata/android/en-US/draft/title.txt", "nested")
+        self.write("fastlane/metadata/android/en-US/title.txt", "Root title")
+        self.assertEqual(self.dirs(), ["fastlane", "fastlane"])
+
+    def test_layout_and_validate_recognize_the_same_files(self):
+        import layout
+        import listing
+        import specs
+        import validation_rows
+        rules = specs.load()
+        cases = [
+            ("apple", "metadata/README.txt", False), ("apple", "metadata/en-US/name.txt", True),
+            ("apple", "metadata/en-US/notes.txt", False), ("apple", "metadata/copyright.txt", True),
+            ("apple", "metadata/review_information/notes.txt", True), ("apple", "metadata/default/name.txt", True),
+            ("apple", "metadata/.drafts/name.txt", False), ("apple", "screenshots/en-US/01.png", True),
+            ("apple", "screenshots/appleTV/en-US/01.png", True), ("apple", "screenshots/en-US/old/01.png", False),
+            ("play", "metadata/android/en-US/title.txt", True), ("play", "metadata/android/notes.txt", False),
+            ("play", "metadata/android/en-US/changelogs/1.txt", True),
+            ("play", "metadata/android/en-US/images/phoneScreenshots/1.png", True),
+            ("play", "metadata/android/en-US/draft/title.txt", False),
+        ]
+        for store, path, expected in cases + [("play", "metadata/android/en-US/images/icon.png", None)]:
+            with self.subTest(path=path):
+                shutil.rmtree(self.root / "fastlane", ignore_errors=True)
+                self.write("fastlane/" + path, "x")
+                trees = listing.paths(self.root)
+                found = validation_rows.has_listing_files(trees["apple"], trees["play"], rules)
+                # Play graphics are listing content, but alone they do not choose a directory.
+                self.assertEqual(found, expected is not False)
+                self.assertEqual(layout.holds_listing(self.root, store, Path("fastlane")), bool(expected))
+
     def test_screenshots_win(self):
         self.write("ios/fastlane/screenshots/en-US/01.jpg", "image fixture")
         self.write("fastlane/metadata/android/en-US/images/phoneScreenshots/01.png", "image fixture")

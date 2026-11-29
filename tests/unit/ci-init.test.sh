@@ -81,12 +81,12 @@ assert_eq 0 "$rc"; assert_not_contains "$out" Traceback
 assert_eq 'user pipeline' "$(cat "$gitlab")"
 
 it "YAML shape, job gates, secrets and artifacts match both providers"
-python3 - "$github" "$include" <<'PY'
+python3 - "$github" "$include" "$SCRIPTS/fastlane/verified-versions.txt" <<'PY'
 import re
 import sys
 from pathlib import Path
 
-gh, gl = (Path(p).read_text() for p in sys.argv[1:])
+gh, gl, versions = (Path(p).read_text() for p in sys.argv[1:])
 def top(doc, key):
     assert re.search("^" + re.escape(key) + ": *$", doc, re.M), key
 for key in ("on", "jobs"):
@@ -101,7 +101,7 @@ for doc in (gh, gl):
         assert "apps/my app/" + tree + "/**" in doc
     for literal in ("git clone", "https://github.com/bilal-/listing-kit", "imagemagick",
                     "listing-kit validate", "listing-kit review", "listing-review.html",
-                    "gem install fastlane -v 2.242.0", "listing-kit publish --store",
+                    "gem install fastlane -v " + versions.splitlines()[-1] + " ", "listing-kit publish --store",
                     "--yes", "store-listing", ".listing-kit/publish.receipt.json", "umask 077",
                     "APP_STORE_CONNECT_API_KEY_PATH", "SUPPLY_JSON_KEY"):
         assert literal in doc, literal
@@ -126,6 +126,19 @@ assert "CI_COMMIT_REF_PROTECTED" in gl
 for doc in (gh, gl):
     assert "listing-kit capture" not in doc and "listing-kit compose" not in doc
 PY
+assert_eq 0 "$?"
+
+it "both providers also run for files that change platform detection or the fastlane directory"
+python3 - "$github" "$include" <<'PYDETECT'
+from pathlib import Path
+import sys
+for path, suffix in zip(sys.argv[1:], ("/**", "/**/*")):
+    doc = Path(path).read_text()
+    for pattern in ("app.json", "app.config.*", "**/*.pbxproj", "**/*Info.plist", "**/AndroidManifest.xml",
+                    "**/build.gradle", "**/build.gradle.kts", "**/gradle/libs.versions.toml",
+                    "ios/fastlane" + suffix, "android/fastlane" + suffix):
+        assert "'apps/my app/" + pattern + "'" in doc, (path, pattern)
+PYDETECT
 assert_eq 0 "$?"
 
 it "every GitHub action uses a full SHA with a version comment"

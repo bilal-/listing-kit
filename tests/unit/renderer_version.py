@@ -28,7 +28,7 @@ def snapshot():
     hashes = {p.relative_to(KIT).as_posix(): compose.sha_file(p) for p in sources}
     for module, names in (
         (compose, ("text_of", "flatten_rgb", "Job", "build", "verify_rgb")),
-        (imginfo, ("_png_passes", "_png", "_inspect", "image_info")),
+        (imginfo, ("_png_passes", "_png_ihdr", "_png", "_inspect", "image_info")),
     ):
         path = Path(module.__file__).relative_to(KIT).as_posix()
         for name in names:

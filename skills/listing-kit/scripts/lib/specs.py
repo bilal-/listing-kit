@@ -8,6 +8,8 @@ CLI:  specs.py verified [<app-root>]            -> the date the rules were check
       specs.py graphic-size <store> <id> [<app-root>]       -> WIDTHxHEIGHT
       specs.py slot <store> <width> <height> [<app-root>]   -> slot id, or "-"
       specs.py slots <store> [<app-root>]       -> id<TAB>label<TAB>lifecycle per slot
+      specs.py doctor                           -> exit 0 when the bundled rules load
+      specs.py feature-graphic <app-root>       -> Play feature graphic size (fixture generator)
 """
 import datetime
 from fractions import Fraction
@@ -116,6 +118,7 @@ _SLOT_FIELDS = {
     "framing": ("allowed", "forbidden").__contains__, "upload": _UPLOAD.__contains__,
     "lifecycle": ("active", "console-only", "legacy").__contains__, "note": _string,
     "min": _count, "max": _positive, "side": _range, "sizes": _list_of(_size),
+    "consoleOnlySizes": _list_of(_size),
     "ratio": _ratio, "ratios": _list_of(_ratio), "minPerSize": _positive, "minSize": _size, "defaultSize": _size,
     "maxRatio": lambda v: type(v) in (float, int) and v >= 1,
     "orientation": ("fixed", "either").__contains__, "capture": _capture,
@@ -520,20 +523,6 @@ def image_output(rule, output):
     return encoder, str(depth), "on" if alpha else "off"
 
 
-def promotion_crop(width, height, ratios):
-    # Retain the largest rectangle matching one of the accepted orientations.
-    candidates = []
-    for ratio in ratios:
-        reduced = Fraction(*map(int, ratio.split(":")))
-        x, y = reduced.numerator, reduced.denominator
-        scale = min(width // x, height // y)
-        if scale:
-            candidates.append((scale * x, scale * y))
-    if not candidates:
-        raise SpecsError("capture is too small for the promotion ratios")
-    return max(candidates, key=lambda size: size[0] * size[1])
-
-
 if __name__ == "__main__":
     a = sys.argv[1:]
     try:
@@ -544,10 +533,6 @@ if __name__ == "__main__":
             print("store rules verified " + verified)
             if stale:
                 print(f"store rules are {age} days old: update listing-kit")
-        elif a[:1] == ["play-crop"] and len(a) == 4:
-            phone = slot(load("."), "play", "phone")
-            w, h = promotion_crop(int(a[1]), int(a[2]), phone["promotion"]["ratios"])
-            print("\t".join((f"{w}x{h}", *image_output(phone, a[3]))))
         elif a[:1] == ["feature-graphic"] and len(a) == 2:
             graphic = next(g for g in load(".")["stores"]["play"]["graphics"] if g["id"] == "featureGraphic")
             print("\t".join(("{}x{}".format(*graphic["size"]), *image_output(graphic, a[1]))))

@@ -34,7 +34,6 @@ UNKNOWN = (0, 0, 0, 99)
 EXTENSIONS = (".png", ".jpg", ".jpeg")  # deliver/supply upload these (lower-case only on Linux)
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import specs
 CHUNK = 65536
 MAX_PIXELS = 64_000_000
 PNG_FORMATS = {
@@ -67,21 +66,28 @@ def _png_passes(w, h, bpp, interlace):
     return expected, passes
 
 
-def _png(f):
-    d = f.read(33)
+def _png_ihdr(d):
     if len(d) < 33 or d[:8] != b"\x89PNG\r\n\x1a\n" or d[8:16] != b"\x00\x00\x00\x0dIHDR":
-        return UNKNOWN
+        return None
     if zlib.crc32(d[12:29]) != struct.unpack(">I", d[29:33])[0]:
-        return UNKNOWN
+        return None
     w, h, depth, ct, comp, filt, interlace = struct.unpack(">IIBBBBB", d[16:29])
     if not (0 < w <= 0x7FFFFFFF and 0 < h <= 0x7FFFFFFF) or w * h > MAX_PIXELS:
-        return UNKNOWN
+        return None
     if comp != 0 or filt != 0 or interlace not in (0, 1):
-        return UNKNOWN
+        return None
     fmt = PNG_FORMATS.get(ct)
     if fmt is None or depth not in fmt[1]:
+        return None
+    return w, h, depth, ct, interlace
+
+
+def _png(f):
+    header = _png_ihdr(f.read(33))
+    if header is None:
         return UNKNOWN
-    expected, passes = _png_passes(w, h, fmt[0] * depth, interlace)
+    w, h, depth, ct, interlace = header
+    expected, passes = _png_passes(w, h, PNG_FORMATS[ct][0] * depth, interlace)
 
     trns = False
     saw_idat = False
@@ -235,6 +241,23 @@ def _scan_entropy(f):
                 return m
 
 
+def _jpeg_frame(f, length):
+    d = f.read(length - 2)
+    if len(d) != length - 2 or len(d) < 6:
+        return UNKNOWN, {}
+    precision, h, w, comps = struct.unpack(">BHHB", d[:6])
+    if not w or not h or w * h > MAX_PIXELS or not comps or len(d) != 6 + 3 * comps:
+        return UNKNOWN, {}
+    frame_comps = {}
+    for idx in range(comps):
+        ci, hv, tqi = d[6 + 3 * idx : 9 + 3 * idx]
+        hs, vs = hv >> 4, hv & 0x0F
+        if ci in frame_comps or not (1 <= hs <= 4 and 1 <= vs <= 4) or tqi > 3:
+            return UNKNOWN, {}
+        frame_comps[ci] = tqi
+    return (w, h, precision, {3: 2, 1: 0}.get(comps, 99)), frame_comps
+
+
 def _jpeg(f):
     if f.read(2) != b"\xff\xd8":
         return UNKNOWN
@@ -309,21 +332,10 @@ def _jpeg(f):
         elif 0xC0 <= marker <= 0xCF:  # SOF0..SOF15 (excluding C4, C8, CC)
             if frame is not None:
                 return UNKNOWN
-            d = f.read(length - 2)
-            if len(d) != length - 2 or len(d) < 6:
+            frame, frame_comps = _jpeg_frame(f, length)
+            if frame == UNKNOWN:
                 return UNKNOWN
-            precision, h, w, comps = struct.unpack(">BHHB", d[:6])
-            if not w or not h or w * h > MAX_PIXELS or not comps or len(d) != 6 + 3 * comps:
-                return UNKNOWN
-            frame_comps = {}
-            for idx in range(comps):
-                ci, hv, tqi = d[6 + 3 * idx : 9 + 3 * idx]
-                hs, vs = hv >> 4, hv & 0x0F
-                if ci in frame_comps or not (1 <= hs <= 4 and 1 <= vs <= 4) or tqi > 3:
-                    return UNKNOWN
-                frame_comps[ci] = tqi
             sof_marker = marker
-            frame = (w, h, precision, {3: 2, 1: 0}.get(comps, 99))
         elif marker == 0xDA:  # SOS
             if frame is None:
                 return UNKNOWN
@@ -370,13 +382,10 @@ def _jpeg(f):
 
 
 def _png_header(f, signature):
-    d = signature + f.read(31)
-    if len(d) < 33 or d[:8] != b"\x89PNG\r\n\x1a\n" or d[8:16] != b"\x00\x00\x00\x0dIHDR":
+    header = _png_ihdr(signature + f.read(31))
+    if header is None:
         return UNKNOWN
-    w, h = struct.unpack(">II", d[16:24])
-    if not w or not h:
-        return UNKNOWN
-    depth, ct = d[24], d[25]
+    w, h, depth, ct, _ = header
     # Walk chunks to the image data. A tRNS chunk adds transparency to RGB/gray;
     # a file that ends (or hits IEND) before any IDAT is truncated, not an image.
     trns = False
@@ -385,6 +394,8 @@ def _png_header(f, signature):
         if len(head) < 8:
             return UNKNOWN
         length, kind = struct.unpack(">I4s", head)
+        if length > 0x7FFFFFFF or not kind.isalpha() or kind == b"acTL":
+            return UNKNOWN
         if kind == b"tRNS":
             trns = True
         elif kind == b"IDAT":
@@ -397,15 +408,17 @@ def _png_header(f, signature):
 def _jpeg_header(f):
     while True:
         b = f.read(1)
-        while b and b != b"\xff":
-            b = f.read(1)
+        if b != b"\xff":
+            return UNKNOWN
         while b == b"\xff":
             b = f.read(1)
         if not b:
             return UNKNOWN
         marker = b[0]
-        if marker in (0x01, *range(0xD0, 0xDA)):  # standalone markers, no length
+        if marker == 0x01:
             continue
+        if marker in (0x00, 0xC8) or 0xD0 <= marker <= 0xDA:
+            return UNKNOWN
         seg = f.read(2)
         if len(seg) < 2:
             return UNKNOWN
@@ -414,13 +427,7 @@ def _jpeg_header(f):
         if length < 2:
             return UNKNOWN
         if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-            d = f.read(length - 2)
-            if len(d) < 6:
-                return UNKNOWN
-            precision, h, w, comps = struct.unpack(">BHHB", d[:6])
-            if not w or not h or not comps or len(d) < 6 + 3 * comps:
-                return UNKNOWN
-            return w, h, precision, {3: 2, 1: 0}.get(comps, 99)
+            return _jpeg_frame(f, length)[0]
         f.seek(length - 2, os.SEEK_CUR)
 
 
@@ -439,6 +446,7 @@ def snapshot_facts():
 
 
 SNAPSHOT = snapshot_facts()
+_INSPECTIONS = {}
 
 
 def _inspect(path):
@@ -448,10 +456,21 @@ def _inspect(path):
         return info, "bad" if info == UNKNOWN else "could not decode: staged review uses image headers"
     try:
         with open(path, "rb") as f:
+            stat = os.fstat(f.fileno())
+            key = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+            name = os.path.abspath(path)
+            cached = _INSPECTIONS.get(name)
+            if cached and cached[0] == key:
+                return cached[1]
             sig = f.read(2)
             f.seek(0)
-            info = _jpeg(f) if sig == b"\xff\xd8" else _png(f)
-            return info, "bad" if info == UNKNOWN else "ok"
+            try:
+                info = _jpeg(f) if sig == b"\xff\xd8" else _png(f)
+                result = (info, "bad" if info == UNKNOWN else "ok")
+            except ValueError as exc:
+                result = (UNKNOWN, "bad: " + str(exc))
+            _INSPECTIONS[name] = (key, result)
+            return result
     except ValueError as exc:
         return UNKNOWN, "bad: " + str(exc)
     except (OSError, struct.error, zlib.error):
@@ -556,6 +575,7 @@ def is_image(path):
 
 
 def apple_class(w, h, path="", rules=None):
+    import specs
     slot = specs.apple_slot_for_file(rules if rules is not None else specs.load("."), w, h, str(path))
     return slot["label"] if slot else None
 
@@ -582,6 +602,7 @@ def image_bytes(path):
 
 
 def validation_rows(paths, rules=None):
+    import specs
     rules = rules if rules is not None else specs.load(".")
     for p, (info, status) in zip(paths, validate_many(paths)):
         w, h, depth, ct = info
@@ -589,7 +610,6 @@ def validation_rows(paths, rules=None):
 
 
 if __name__ == "__main__":
-    rules = specs.load(".")
     if len(sys.argv) > 1 and sys.argv[1] == "--decode":
         paths = sys.argv[2:]
         for p, st in zip(paths, decode_many(paths)):
@@ -599,6 +619,8 @@ if __name__ == "__main__":
         for row in validation_rows(paths):
             print(row)
     else:
+        import specs
+        rules = specs.load(".")
         for p in sys.argv[1:]:
             w, h, depth, ct = image_info(p)
             size = image_bytes(p)

@@ -43,7 +43,7 @@ def find_browser():
     env = os.environ.get("LK_BROWSER")
     for cand in ([env] if env else CANDIDATES):
         path = cand if os.path.isabs(cand) else shutil.which(cand)
-        if path and os.access(path, os.X_OK):
+        if path and os.path.isfile(path) and os.access(path, os.X_OK):
             return path
     return None
 
@@ -328,3 +328,7 @@ class Renderer:
             })""")
             info["background"] = capture()
         return png, info
+
+
+if __name__ == "__main__":
+    raise SystemExit(0 if find_browser() else 1)

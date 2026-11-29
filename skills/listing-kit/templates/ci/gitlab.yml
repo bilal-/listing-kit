@@ -75,7 +75,7 @@ __LISTING_FILTERS__
         exit 2
       fi
       unset APP_STORE_CONNECT_API_KEY_JSON PLAY_SERVICE_ACCOUNT_JSON
-      gem install fastlane -v 2.242.0 --no-document
+      gem install fastlane -v __FASTLANE_VERSION__ --no-document
       set --
       case "${PLAY_VALIDATE_ONLY:-false}" in
         true) [ "$STORE" = play ] || { echo "Apple has no validate-only mode" >&2; exit 2; }; set -- --validate-only ;;

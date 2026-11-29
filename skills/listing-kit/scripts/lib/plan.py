@@ -56,6 +56,11 @@ def targets(data, store=None, state="active"):
             and (state is None or t["state"] == state)]
 
 
+def publish_targets(data, store):
+    """Active targets eligible for this store's publish view, in plan order."""
+    return [target for target in targets(data, store) if target.get("status") != "held"]
+
+
 def screens_for(data, target_id):
     return [s for s in data["screens"] if target_id in s.get("only", [target_id])
             and target_id not in s.get("except", [])]
@@ -495,6 +500,12 @@ class _Checker:
                 self.error(path + ".size", "expected two positive integer dimensions")
             elif not _size_accepted(self.rules, store, slot, size):
                 self.error(path + ".size", f"{size[0]}x{size[1]} is not accepted by {slot['id']}")
+            elif (t.get("upload", slot["upload"]) == "fastlane" and
+                  (size in slot.get("consoleOnlySizes", []) or slot.get("orientation") != "fixed"
+                   and size[::-1] in slot.get("consoleOnlySizes", []))):
+                # fastlane deliver cannot classify these sizes, so publish would refuse them later.
+                self.error(path + ".size", f'{size[0]}x{size[1]} is console-only for {slot["id"]}; '
+                           'set "upload": "console" on this target')
         style = t.get("style", {})
         if isinstance(style, dict) and slot.get("framing") == "forbidden":
             if style.get("mode", self.mode) != "raw":
@@ -972,9 +983,8 @@ def coverage(data, rules, outputs, publish_store=None, *, disk_apple=(), text_lo
     result = {"apple": {}, "play": {}, "inferred": specs.conditions_from_plan(data, rules=rules)}
     suffixes = apple_suffixes(data, rules)
     locales = [_locale(item) for item in data["locales"]]
-    for target in targets(data, publish_store):
-        if publish_store and target.get("status") == "held":
-            continue
+    selected = publish_targets(data, publish_store) if publish_store else targets(data)
+    for target in selected:
         store = target["store"]
         slot = specs.slot(rules, store, target["slot"])
         codes = [loc[store] for loc in _target_locales(locales, target)]

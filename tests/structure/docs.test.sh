@@ -74,7 +74,8 @@ def check_link(file, dest, where):
 mention = re.compile(r"(?<![\w-])listing-kit[ \t]+([a-z][\w-]*)")
 layout = skill / "references/metadata/fastlane-layout.md"
 maestro = skill / "references/driving/maestro.md"
-for file in [root / "README.md", skill / "SKILL.md", layout, maestro, *sorted((root / "docs").glob("*.md"))]:
+for file in [root / "README.md", skill / "SKILL.md", *sorted((skill / "references").rglob("*.md")),
+             *sorted((root / "docs").glob("*.md"))]:
     content = file.read_text()
     # Join shell continuations so flags on following lines are checked too.
     lines = re.sub(r"\\\n\s*", " ", content).splitlines()

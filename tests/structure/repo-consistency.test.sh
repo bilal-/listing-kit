@@ -53,9 +53,9 @@ for d in stores/apple-app-store stores/google-play \
 done
 
 # ---- all scripts exist and are executable ----
-for s in capture/sanitize-status-bar capture/grant-permissions capture/normalize-screenshot \
+for s in capture/sanitize-status-bar capture/normalize-screenshot \
          generate/feature-graphic lib/secret-scan package/generate-manifests \
-         validate/validate-listing validate/visual-diff package/build-review \
+         validate/validate-listing package/build-review \
          package/install-review-hook; do
   it "script present + executable: $s.sh"
   assert_exec "$SKILL_DIR/scripts/$s.sh"

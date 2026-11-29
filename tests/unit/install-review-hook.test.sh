@@ -92,6 +92,8 @@ remove_fixture "$T"
 make_kit() {
   mkdir -p "$1/scripts/package"
   ln -s "$SCRIPTS/lib" "$1/scripts/lib"
+  # Staged layout selection reads the bundled store rules, as in a real kit.
+  ln -s "$SKILL_DIR/specs" "$1/specs"
   echo "$2" > "$1/VERSION"
   cat > "$1/scripts/package/build-review.sh" <<'BUILD'
 #!/bin/bash
@@ -323,7 +325,7 @@ git -C "$T" add fastlane app.json && git -C "$T" commit -qm "phone listing" >/de
 assert_contains "$(git -C "$T" show HEAD:listing-review.html)" 'LISTING VALID'
 it "blocks credentials in staged listing inputs and leaves the previous page intact"
 page_hash="$(git -C "$T" rev-parse HEAD:listing-review.html)"
-for file in .listing-kit/flows/login.yaml store-assets/promo/notes.txt .listing-kit/settings/notes fastlane/metadata/en-US/description.txt app.config.js; do
+for file in .listing-kit/flows/login.yaml store-assets/promo/notes.txt .listing-kit/settings/notes fastlane/metadata/en-US/description.txt app.config.js app.config.ios/App.xcodeproj/project.pbxproj ios/App/App-Info.plist; do
   mkdir -p "$(dirname "$T/$file")"
   printf '%s%s\n' 'password: abc123' 'def456ghi789' > "$T/$file"
   git -C "$T" add -- "$file"
@@ -367,7 +369,7 @@ make_kit "$old_kit" 0.5.0
   cat "$HELPER_DIR/fixtures/hooks/v0.5.0-runner-body"
 } > "$T/.git/hooks/listing-kit-review"
 chmod +x "$T/.git/hooks/pre-commit" "$T/.git/hooks/listing-kit-review"
-cp "$SCRIPTS/package/build-review.sh" "$old_kit/scripts/package/"
+cp "$SCRIPTS/package/build-review.sh" "$SCRIPTS/package/review_page.py" "$old_kit/scripts/package/"
 ln -s "$SCRIPTS/validate" "$old_kit/scripts/validate"
 cp "$SUT" "$old_kit/scripts/package/"
 OUT="$(bash "$old_kit/scripts/package/install-review-hook.sh" --status "$T" 2>&1)"; RC=$?

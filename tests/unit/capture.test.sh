@@ -152,6 +152,20 @@ ios --manual <<< ''
 assert_eq 0 "$RC"
 assert_contains "$(cat "$CALLS")" $'simctl terminate ON sh.bilal.shellbell\nxcrun simctl launch ON sh.bilal.shellbell\nxcrun simctl status_bar ON'
 
+it 'matches platform runtime versions and prefers the newest shutdown device'
+if python3 - "$SCRIPTS/capture" <<'PYTEST'
+import sys
+sys.path.insert(0, sys.argv[1])
+import capture
+for platform in ("watchOS", "tvOS", "xrOS", "iOS"):
+    prefix = "com.apple.CoreSimulator.SimRuntime." + platform + "-"
+    capture.ios_inventory = lambda: [(prefix + version, "Device", version, "Shutdown")
+                                     for version in ("9-9", "11-0", "10-2")]
+    for runtime in ("11.0", platform + " 11.0", prefix + "11-0", None):
+        assert capture.ios_device(dict(deviceType="Device", runtime=runtime), None, True) == "11-0"
+PYTEST
+then pass; else fail; fi
+
 it 'honors local pins and CLI precedence and waits for a shutdown simulator'
 echo '{"devices":{"iphone-medium":"OFF"}}' > "$KIT/local.json"
 ios --dry-run

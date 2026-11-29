@@ -72,7 +72,7 @@ jobs:
       - *install-kit
       - name: Install fastlane
         run: |
-          gem install fastlane -v 2.242.0 --user-install --no-document
+          gem install fastlane -v __FASTLANE_VERSION__ --user-install --no-document
           echo "$(ruby -rrubygems -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
       - name: Publish listing
         id: publish

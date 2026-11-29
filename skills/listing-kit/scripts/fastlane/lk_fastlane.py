@@ -33,6 +33,7 @@ import imginfo
 import listing
 import plan
 from review_inputs import write_view_plan
+import screenshots as screenshot_files
 import secret_scan
 from sync_state import fingerprint, read_json, read_state, sha
 import specs
@@ -51,7 +52,8 @@ CREDENTIAL = {
     "play": ("playJsonKeyPath", "SUPPLY_JSON_KEY", "Google Play service-account JSON"),
 }
 IMAGE = {".png", ".jpg", ".jpeg"}
-INSTALL = ("Install fastlane with 'gem install fastlane' (Ruby 3.2+ for 2.242.0), "
+VERIFIED_FASTLANE = [v.strip() for v in Path(__file__).with_name("verified-versions.txt").read_text().splitlines() if v.strip()]
+INSTALL = (f"Install fastlane with 'gem install fastlane' (Ruby 3.2+ for {VERIFIED_FASTLANE[-1]}), "
            "or run 'bundle install' for the project's Gemfile. Manual path: scripts/handoff/handoff.py")
 
 
@@ -458,7 +460,8 @@ def report_version(store, cwd):
         return
     # Report only versions verified by the kit, using kit-owned literals.
     lines = output.splitlines()
-    for banner in ("fastlane 2.242.0", "fastlane 2.240.1"):
+    for version in reversed(VERIFIED_FASTLANE):
+        banner = "fastlane " + version
         if banner.encode("ascii") in lines:
             print(banner)
             return
@@ -711,6 +714,7 @@ def pull(store, remote):
         dest = store.state("remote/" + store.name + "/" + key)
         atomic(dest, path.read_bytes())
     old.pop("confirmedFiles", None)
+    old.pop("confirmedAppleVersion", None)
     old.update(identity=store.identity, pulledAt=now(), files=remote.hashes(),
                pulledText={k: file_hash(p) for k, p in remote.text.items()},
                galleries=gallery_manifest(store, local.shots),
@@ -728,7 +732,7 @@ def working_inventory(store, require_outputs=False):
     source = inventory(store, store.trees["metadata"], store.trees["screenshots"])
     coverage = {}
     if store.data:
-        active = [t for t in plan.targets(store.data, store.name) if t.get("status") != "held"]
+        active = plan.publish_targets(store.data, store.name)
         coverage = apple_assets.planned_coverage(
             store.root, store.data, store.rules, store.manifest["outputs"], publish_store=store.name,
             text_locales={path.parent.name for path in source.text.values()} if store.name == "apple" else ())
@@ -759,8 +763,12 @@ def working_inventory(store, require_outputs=False):
         for key, path in list(source.shots.items()):
             deferred = coverage["apple"].get(path.parent.name, {}).get("deferredScreenshots")
             if deferred:
-                slot = specs.apple_slot_for_file(store.rules, *imginfo.image_info(path)[:2], key)
-                if slot and slot["id"] in apple_assets.deferred_slots(store.rules, deferred):
+                size = imginfo.image_info(path)[:2]
+                relative = path.relative_to(store.trees["screenshots"])
+                platform = relative.parts[0] if len(relative.parts) == 3 else ""
+                slot = specs.apple_slot_for_file(store.rules, *size, str(relative))
+                if (not screenshot_files.apple_folder_error(platform, path, slot, size)
+                        and slot["id"] in apple_assets.deferred_slots(store.rules, deferred)):
                     del source.shots[key]
     return source, coverage
 
@@ -804,7 +812,7 @@ def prepared(store, view, platforms):
     if store.data:
         # Console images participate in validation but stay outside the upload inventory.
         assets = store.trees["storeAssets"]
-        active = [t for t in plan.targets(store.data, store.name) if t.get("status") != "held"]
+        active = plan.publish_targets(store.data, store.name)
         ids = {t["id"] for t in active}
         held_paths = {store.root / row["outputPath"] for row in store.manifest["outputs"]
                       if row["kind"] == "screenshot" and row["targetId"] not in ids}
@@ -904,14 +912,18 @@ def photo_groups(store, images, downloaded=False):
     return groups
 
 
-def gallery_manifest(store, images, hashes=None):
+def gallery_manifest(store, images, hashes=None, groups=None):
+    if groups is None:
+        groups = photo_groups(store, images)
     return {"/".join(group): [[k, hashes[k] if hashes is not None else file_hash(images[k])] for k in members]
-            for group, members in photo_groups(store, images).items()}
+            for group, members in groups.items()}
 
 
-def remote_galleries(store, remote):
+def remote_galleries(store, remote, groups=None):
+    if groups is None:
+        groups = photo_groups(store, remote.shots, downloaded=True)
     return {"/".join(group): [file_hash(remote.shots[k]) for k in members]
-            for group, members in photo_groups(store, remote.shots, downloaded=True).items()}
+            for group, members in groups.items()}
 
 
 def operations(store):
@@ -957,6 +969,11 @@ def apply_publication(state, operation):
         working_bytes = {key: operation["files"][key] for key in operation["ancestors"]}
     state["workingBytes"].update(working_bytes)
     confirmed = state.setdefault("confirmedFiles", {})
+    if operation["store"] == "apple" and operation.get("resolvedAt"):
+        version_id = operation.get("appleVersion", {}).get("id")
+        if state.get("confirmedAppleVersion") != version_id:
+            confirmed.clear()
+        state["confirmedAppleVersion"] = version_id
     for key, digest in operation["files"].items():
         if operation.get("resolvedAt"):
             confirmed[key] = operation["ancestors"].get(key, digest)
@@ -989,6 +1006,10 @@ def summary(store, local, remote, state, pending=()):
     pending_locales = {file_locale(key) for key in pending_files}
     print(store.name, "default values are not sent by publish")
     text = {k: p for k, p in local.text.items() if not k.startswith("metadata/default/")}
+    confirmed = state.get("confirmedFiles", {})
+    if store.name == "apple" and (not remote.apple_version or
+                                  remote.apple_version["id"] != state.get("confirmedAppleVersion")):
+        confirmed = {}
     notes = {}
     for key, path in sorted(text.items()):
         if "/changelogs/" in key:
@@ -1005,7 +1026,7 @@ def summary(store, local, remote, state, pending=()):
         if key in pending_files:
             print("held", key, "(pending upload)")
             continue
-        if state.get("confirmedFiles", {}).get(key) == sha(raw):
+        if confirmed.get(key) == sha(raw):
             print(store.name, key, "previously confirmed applied")
             continue
         other = remote.text.get(key)
@@ -1029,7 +1050,7 @@ def summary(store, local, remote, state, pending=()):
             note_status[key] = "changed"
     if notes.keys() & pending_files:
         print(store.name, "release notes held pending readback")
-    elif notes and state.get("publishedNotes", {}).get(store.code) in (
+    elif notes and "changed" not in note_status.values() and state.get("publishedNotes", {}).get(store.code) in (
             {k: file_hash(p) for k, p in notes.items()},
             {k: local.working_text_hashes[p] for k, p in notes.items()}):
         print(store.name, "previously completed release-note replacement skipped for", store.code)
@@ -1066,10 +1087,9 @@ def summary(store, local, remote, state, pending=()):
             raise ValueError("No local screenshot group matches --screenshots %s:%s" %
                              (store.name, ":".join(selector)))
         explicit.update(matches)
-    local_manifest = gallery_manifest(store, shots)
-    live_manifest = remote_galleries(store, remote)
+    local_manifest = gallery_manifest(store, shots, groups=ours)
+    live_manifest = remote_galleries(store, remote, groups=theirs)
     groups = set(ours) | set(theirs) | {tuple(k.split("/")) for k in state["remoteGalleries"]}
-    confirmed = state.get("confirmedFiles", {})
     for group in sorted(groups):
         key = "/".join(group)
         source = local_manifest.get(key, [])
@@ -1104,10 +1124,10 @@ def summary(store, local, remote, state, pending=()):
         if ("*" in missing or locales & (protected | missing | {"default"})
                 or any(slot.endswith("unknown") for loc, slot in ours if loc in locales)):
             raise ValueError("Apple replacement could erase an unrestorable slot; use the hand-upload folder")
+        if any(loc in locales and display == "APP_APPLE_TV" for loc, display in ours):
+            raise ValueError(APPLE_TV_HINT)  # restoring it would go through iOS deliver
         for group, members in ours.items():
             if group[0] in locales:
-                if group[1] == "APP_APPLE_TV":
-                    raise ValueError(APPLE_TV_HINT)  # restoring it would go through iOS deliver
                 if "/".join(group) not in state["galleries"] and group not in explicit:
                     raise ValueError("Restoring this Apple locale requires --screenshots %s:%s" %
                                      (store.name, ":".join(group)))

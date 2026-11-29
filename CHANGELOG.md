@@ -5,6 +5,38 @@ Notable changes to listing-kit. Versions follow the plugin manifest
 
 ## Unreleased
 
+### Store publishing
+
+- A Play translation edited in the console after a publish now shows in the preview. Before, a matching receipt hid it.
+- A manually confirmed Apple upload covers only the version it was approved for, so a later editable version is compared again.
+- Publish reads the approved hold rule from the plan, so coverage counts, staging and console-image checks always use the same targets.
+- Apple writes accept only the fastlane versions the contract tests cover. That list is now in one file, `scripts/fastlane/verified-versions.txt`, which the CI matrix, docs, `doctor` and the `ci init` templates all read.
+- The Apple TV restore message appears before any request for a gallery selector. A misfiled Apple TV screenshot stays in the publish validation copy, so validation can report it.
+- Each local and downloaded screenshot is inspected once per publish summary, down from twice.
+
+### Rules and validation
+
+- iPad 11" screenshots at 1512×2316 (portrait or landscape) fail on the fastlane route, because fastlane deliver cannot classify that size. `plan check` reports it and says to set `"upload": "console"` on the target. They pass on the console route.
+- A malformed `.listing-kit/listing.json` still produces a review page. Review and validate check the default layout and show the error, instead of stopping.
+- Detect recognizes legacy WatchKit 2 app targets as watch apps.
+- `detect`, `validate` and the review hook use one rule to decide which files count as listing content.
+- The review hook reads staged image headers as strictly as validate. It rejects animated PNGs, bad header checksums, unsupported formats, oversized images and malformed JPEG framing.
+- Validation decodes each PNG once, not up to three times.
+
+### Composition and capture
+
+- `compose --preview` keeps the valid cards when one input or template fails. An unsupported or symlinked icon gets its own error card. A missing browser exits with status 3.
+- The capture crop check follows the template's CSS `object-fit`, and no longer crashes on a device wrapper with no image.
+- Capture picks the matching watchOS, tvOS and visionOS simulator runtimes, and boots the newest available one.
+- `compose` honors `LK_NO_IMAGEMAGICK`, and `doctor` finds browsers the same way compose does.
+- The iPhone Duo preflight accepts an app root and reads that app's rule overrides.
+
+### Command and CI
+
+- `ci init` workflows and the review hook also run when `app.json`, an Xcode project, an `Info.plist` file (including names such as `App-Info.plist`), `AndroidManifest.xml`, Gradle files or the fastlane directories change.
+- Removed the unused `visual-diff.sh` and `grant-permissions.sh` scripts, the `normalize-screenshot.sh --play` mode, and the `play-crop` command in `specs.py`.
+- CI checks that every shipped shell script parses under macOS Bash 3.2, and the docs test now covers every skill reference page.
+
 ## 0.6.0 (2026-11-29)
 
 ### Review page

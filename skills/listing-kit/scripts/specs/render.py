@@ -83,6 +83,8 @@ def screenshots(store, rules):
         if s["framing"] == "forbidden":
             notes.append("Framing forbidden")
         notes.append(s.get("folder") or s["upload"])
+        if s.get("consoleOnlySizes"):
+            notes.append("Console only for " + ", ".join(map(size, s["consoleOnlySizes"])))
         rows.append((s["label"], requirement(s["required"], rules), "{}–{}".format(s["min"], s["max"]),
                      dimensions(s), encoding(dict(shot, **s)), ". ".join(notes)))
     result = table(("Display class", "Requirement", "Count per locale", "Accepted size or bounds", "Format", "Delivery and notes"), rows)

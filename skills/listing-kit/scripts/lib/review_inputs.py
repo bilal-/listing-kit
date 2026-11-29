@@ -130,11 +130,18 @@ def run(script, root, args):
         if status:
             return (3 if 1 in status else 2) if Path(script).name == "build-review.sh" else 1
     unversioned = False
+    plan_errors = []
     try:
         resolved = plan.listing_trees(root)
     except plan.UnversionedPlan:
         unversioned = True
         resolved = plan.listing_trees(root, ignore_unversioned=True)
+    except PlanError as exc:
+        # Check the default layout and report the broken plan as a failure, so the
+        # transcript and review page still show it alongside the files on disk.
+        plan_errors = [f"listing.json invalid; platform overrides ignored: {field}: {message}"
+                       for level, field, message in exc.problems if level == "ERROR"]
+        resolved = plan._trees({}, root)
     trees = listing_roots(root, resolved)
     if (Path(script).name == "build-review.sh" and not plan.has_listing_directory(root, resolved)
             and (unversioned or not (root / plan.LISTING).is_file())):
@@ -145,8 +152,10 @@ def run(script, root, args):
     env = os.environ.copy()
     if unversioned:
         env["LK_REVIEW_UNVERSIONED"] = "1"
+    if plan_errors:
+        env["LK_REVIEW_PLAN_ERRORS"] = json.dumps(plan_errors)
     env.setdefault("LK_REVIEW_DISPLAY_ROOT", str(root))
-    if not (unversioned or ignored or unsafe or demo_files or any((root / tree).is_symlink() for tree in trees)):
+    if not (unversioned or plan_errors or ignored or unsafe or demo_files or any((root / tree).is_symlink() for tree in trees)):
         return subprocess.call(cmd, cwd=root, env=env)
 
     # Only these trees and device declarations are consumed by listing tools.
@@ -170,7 +179,7 @@ def run(script, root, args):
         if "--coverage-view" not in args:
             captures = partial(working_archive_captures, root) if Path(script).name == "build-review.sh" else None
             cmd.extend(prepare_view(view, resolved, root, Path(tmp) / "coverage.json",
-                                    ignore_plan=unversioned, available_captures=captures))
+                                    ignore_plan=unversioned or bool(plan_errors), available_captures=captures))
         env["GIT_CEILING_DIRECTORIES"] = str(view.parent)
         if shutil.which("git"):
             for key in subprocess.check_output(["git", "rev-parse", "--local-env-vars"]).decode().split():
