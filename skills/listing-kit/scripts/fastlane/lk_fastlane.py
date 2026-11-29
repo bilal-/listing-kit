@@ -1122,10 +1122,10 @@ def summary(store, local, remote, state, pending=()):
         if ("*" in missing or locales & (protected | missing | {"default"})
                 or any(slot.endswith("unknown") for loc, slot in ours if loc in locales)):
             raise ValueError("Apple replacement could erase an unrestorable slot; use the hand-upload folder")
+        if any(loc in locales and display == "APP_APPLE_TV" for loc, display in ours):
+            raise ValueError(APPLE_TV_HINT)  # restoring it would go through iOS deliver
         for group, members in ours.items():
             if group[0] in locales:
-                if group[1] == "APP_APPLE_TV":
-                    raise ValueError(APPLE_TV_HINT)  # restoring it would go through iOS deliver
                 if "/".join(group) not in state["galleries"] and group not in explicit:
                     raise ValueError("Restoring this Apple locale requires --screenshots %s:%s" %
                                      (store.name, ":".join(group)))

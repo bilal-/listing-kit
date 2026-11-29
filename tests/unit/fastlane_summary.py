@@ -116,6 +116,19 @@ class Preview(unittest.TestCase):
             inventory, _ = lk.working_inventory(self.store)
         self.assertIn("screenshots/appleTV/en-US/television.png", inventory.shots)
 
+    def test_tv_restore_error_precedes_unpublished_ipad_selector(self):
+        self.store.name = "apple"
+        self.store.screenshots = (("en-US", "APP_IPHONE_67"),)
+        sizes = {"ipad.png": (2048, 2732), "tv.png": (1920, 1080), "phone.png": (1290, 2796)}
+        for name in sizes:
+            path = self.root / name
+            path.write_bytes(b"image")
+            self.local.shots["screenshots/en-US/" + name] = path
+        with patch.object(lk.imginfo, "image_info", side_effect=lambda path: sizes[path.name]):
+            with self.assertRaises(ValueError) as error:
+                self.summary()
+        self.assertEqual(str(error.exception), lk.APPLE_TV_HINT)
+
 
 if __name__ == "__main__":
     unittest.main()
