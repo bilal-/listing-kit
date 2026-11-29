@@ -287,6 +287,13 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "rename this Apple TV screenshot"
 remove_fixture "$T"
 
+it "an iMessage screenshot at a non-iPhone/iPad size fails"
+apple_only; png "$T/fastlane/screenshots/iMessage/en-US/01_tv.png" 1920 1080 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "01_tv.png: 1920x1080 is not an App Store screenshot size for this folder"
+remove_fixture "$T"
+
 it "a Play graphic whose name differs only in case fails with a rename hint"
 play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?

@@ -38,7 +38,10 @@ def active(root, store, locale, rules, deferred=(), nonempty=os.path.getsize, tr
                              "rename this Apple TV screenshot")
                 elif slot and slot["id"] in deferred:
                     continue
-                elif not slot or platform == "appleTV" and slot.get("folder") != platform:
+                elif (not slot or platform == "appleTV" and slot.get("folder") != platform
+                      # deliver accepts iMessage only for iPhone and iPad displays, not Duo or 3.5-inch.
+                      or platform == "iMessage" and not (slot["id"].startswith(("iphone-", "ipad-"))
+                                                         and not slot["id"].startswith(("iphone-duo-", "iphone-home-3-5")))):
                     error = "{}: {}x{} is not an App Store screenshot size for this folder".format(path.name, *size)
                 yield Shot(path, "iMessage" if platform == "iMessage" else "", slot, size, error)
     else:
