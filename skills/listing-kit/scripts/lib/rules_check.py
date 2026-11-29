@@ -209,8 +209,7 @@ def play_graphic(directory, graphic, requirements):
     level, reason = requirements.evaluate(graphic["required"])
     if (directory / stem).is_dir():
         yield "FAIL", f"images/{stem}/ is not uploaded by fastlane supply; move the file to images/{stem}.png"
-    # supply globs images/<stem>.<ext> with FNM_CASEFOLD.
-    paths = [p for p in listing.images(directory) if Path(p).stem.casefold() == stem.casefold()]
+    paths = [p for p in listing.images(directory) if Path(p).stem == stem]
     if not paths:
         if level == "upcoming" and "from" not in graphic["required"] and not requirements.verbose:
             return

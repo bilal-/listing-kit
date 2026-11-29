@@ -138,22 +138,6 @@ class LivePull(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertNotIn("73917391", out)
 
-    def test_play_graphic_names_match_without_case(self):
-        sys.path.insert(0, str(KIT / "scripts/fastlane"))
-        self.addCleanup(sys.path.pop, 0)
-        import lk_fastlane as lk
-
-        images = self.app / "metadata/en-US/images"
-        images.mkdir(parents=True)
-        for name in ("Icon.png", "FEATUREGRAPHIC.png", "notes.png"):
-            (images / name).write_bytes(b"png")
-        store = lk.Store("play", "example.play", self.app, {"fastlaneDir": self.app},
-                         lk.specs.load(), {}, {}, "", None, FIXTURE / "play.json")
-        found = lk.inventory(store, self.app / "metadata", self.app / "metadata")
-        # supply uploads these with FNM_CASEFOLD, so publish must compare and stage them.
-        self.assertEqual(sorted(found.graphics), ["metadata/en-US/images/FEATUREGRAPHIC.png",
-                                                  "metadata/en-US/images/Icon.png"])
-
     def test_pinned_download_uses_read_only_describe(self):
         sys.path.insert(0, str(KIT / "scripts/fastlane"))
         self.addCleanup(sys.path.pop, 0)

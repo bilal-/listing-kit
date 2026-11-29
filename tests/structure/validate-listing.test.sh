@@ -256,13 +256,6 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "must be 24-bit no-alpha"
 remove_fixture "$T"
 
-it "Play graphic names match without case, like fastlane supply's glob"
-play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
-OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
-assert_eq 0 "$RC"
-assert_not_contains "$OUT" "App icon MISSING"
-remove_fixture "$T"
-
 it "a missing Play icon fails (it's required)"
 play_only; rm "$T/$IMG/icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?

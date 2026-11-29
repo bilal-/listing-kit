@@ -633,8 +633,6 @@ def inventory(store, meta, shots, downloaded=False):
                 if re.fullmatch(r"(?:[0-9]+|default)\.txt", path.name) and path.is_file():
                     result.text["metadata/" + path.relative_to(meta).as_posix()] = safe(meta, path)
     folders = {s.get("folder") for s in specs.slots(store.rules, "play")}
-    # supply matches graphic names without case (FNM_CASEFOLD).
-    graphic_stems = {g["file"].casefold() for g in store.rules["stores"]["play"]["graphics"]}
     for path in sorted(shots.rglob("*")) if shots.is_dir() else []:
         if path.suffix.lower() not in IMAGE or not path.is_file() or path.name.startswith("."):
             continue
@@ -648,7 +646,7 @@ def inventory(store, meta, shots, downloaded=False):
             key = "metadata/" + rel.as_posix()
             if len(parts) == 4 and parts[2] in folders:
                 result.shots[key] = safe(shots, path)
-            elif len(parts) == 3 and path.stem.casefold() in graphic_stems:
+            elif len(parts) == 3 and path.stem in ("featureGraphic", "icon", "tvBanner"):
                 result.graphics[key] = safe(shots, path)
     return result
 
