@@ -77,6 +77,24 @@ XML
 assert_contains "$(run)" $'supportsAndroidPhone\tunknown'
 rm "$T/app/build.gradle"
 assert_contains "$(run)" $'supportsAndroidPhone\tyes'
+it "a legacy WatchKit 2 app target counts as a watch app"
+new_tempdir T
+mkdir -p "$T/App.xcodeproj"
+cat > "$T/App.xcodeproj/project.pbxproj" <<'PBX'
+// !$*UTF8*$!
+{ objects = {
+App = {isa = PBXNativeTarget; buildConfigurationList = LApp; productType = "com.apple.product-type.application";};
+LApp = {isa = XCConfigurationList; buildConfigurations = (CApp,);};
+CApp = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; TARGETED_DEVICE_FAMILY = 1;}; name = Release;};
+Watch = {isa = PBXNativeTarget; buildConfigurationList = LWatch; productType = "com.apple.product-type.application.watchapp2";};
+LWatch = {isa = XCConfigurationList; buildConfigurations = (CWatch,);};
+CWatch = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = watchos; TARGETED_DEVICE_FAMILY = 4; WATCHOS_DEPLOYMENT_TARGET = 6.0;}; name = Release;};
+}; }
+PBX
+OUT="$(run)"
+assert_contains "$OUT" $'hasWatchApp\tyes\tApp.xcodeproj/project.pbxproj'
+assert_contains "$OUT" $'supportsIphone\tyes\tApp.xcodeproj/project.pbxproj'
+assert_contains "$OUT" $'supportsIpad\tno\tApp.xcodeproj/project.pbxproj'
 it "an unknown primary family with files still names the fix when its required slot is missing"
 new_tempdir T
 cp -R "$ROOT/examples/expo-recipe-box/fastlane" "$T/"

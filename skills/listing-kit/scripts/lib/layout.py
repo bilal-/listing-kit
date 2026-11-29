@@ -131,14 +131,20 @@ NATIVE = {"apple": Path("ios/fastlane"), "play": Path("android/fastlane")}
 
 
 def listing_file(store, path):
+    """Path-only evidence that a fastlane directory holds this store's text or screenshots.
+
+    Play graphics alone do not select a directory. Names compare case-insensitively
+    because the staged hook passes lower-cased paths for a case-insensitive index.
+    """
+    import listing
     parts = path.parts
-    image = path.suffix.lower() in (".png", ".jpg", ".jpeg")
     if store == "play":
-        screenshot = (len(parts) == 6 and parts[3] == "images"
-                      and parts[4].lower().endswith("screenshots") and image)
-        return parts[:2] == ("metadata", "android") and (path.suffix == ".txt" or screenshot)
-    return ((parts[:1] == ("metadata",) and parts[:2] != ("metadata", "android") and path.suffix == ".txt")
-            or (parts[:1] == ("screenshots",) and image))
+        area, rest = "metadata", (parts[2:] if parts[:2] == ("metadata", "android") else ())
+    elif parts[:1] == ("metadata",) and parts[:2] != ("metadata", "android"):
+        area, rest = "metadata", parts[1:]
+    else:
+        area, rest = "screenshots", (parts[1:] if parts[:1] == ("screenshots",) else ())
+    return listing.listing_path(store, area, rest, listing.bundled_rules(), fold=True) in ("text", "screenshot")
 
 
 def holds_listing(root, store, folder):

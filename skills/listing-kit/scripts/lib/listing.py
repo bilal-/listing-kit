@@ -143,6 +143,89 @@ def has_apple_app_metadata(meta, rules):
     )
 
 
+_BUNDLED_RULES = []
+
+
+def bundled_rules():
+    """Bundled store rules, read once, for path checks that have no app context."""
+    if not _BUNDLED_RULES:
+        _BUNDLED_RULES.append(specs.load())
+    return _BUNDLED_RULES[0]
+
+
+def listing_path(store, area, parts, rules, fold=False):
+    """Classify a file that deliver or supply reads as "text", "screenshot" or "graphic", else None.
+
+    `parts` are path components below the store's `area` root: "metadata" (Play's
+    metadata/android) or Apple "screenshots". The check reads no files, so the staged
+    index can use it. `fold` compares names case-insensitively, for paths that were
+    lower-cased to match a case-insensitive index.
+    """
+    norm = (lambda name: name.lower()) if fold else (lambda name: name)
+    names = lambda items: {norm(item) for item in items}
+    parts = tuple(parts)
+    if not parts or any(not part or part.startswith(".") for part in parts):
+        return None
+    name, folders = norm(parts[-1]), [norm(part) for part in parts[:-1]]
+    if store == "play":
+        if not folders:
+            return None
+        if len(folders) == 1:
+            return "text" if name in names(f["stem"] + ".txt" for f in specs.fields(rules, "play", "locale")) else None
+        if folders[1:] == [norm("changelogs")] and name.endswith(".txt"):
+            return "text"
+        if folders[1:2] != [norm("images")] or len(folders) > 3 or not is_image(name):
+            return None
+        if len(folders) == 3 and folders[2].lower().endswith("screenshots"):
+            return "screenshot"
+        return "graphic"
+    apple = rules["stores"]["apple"]
+    if area == "screenshots":
+        platforms = names(screenshot_folders(rules))
+        if not is_image(name) or not 1 <= len(folders) <= 2:
+            return None
+        if len(folders) == 1:
+            return None if folders[0] in platforms else "screenshot"
+        # <platform>/<locale>/, or <locale>/<platform>/ so validate can report the move.
+        return "screenshot" if (folders[0] in platforms) != (folders[1] in platforms) else None
+    localized = names(localized_files(rules))
+    if not folders:
+        app = DELIVER_APP_FILES | {f["stem"] + ".txt" for f in specs.fields(rules, "apple", "app")}
+        return "text" if name in names(app) else None
+    if len(folders) != 1:
+        return None
+    folder = folders[0]
+    if folder == norm("review_information"):
+        found = name in names(f["stem"] + ".txt" for f in specs.fields(rules, "apple", "review_information"))
+    elif folder in names(SPECIAL_FILES):
+        found = any(name in names(files) for key, files in SPECIAL_FILES.items() if norm(key) == folder)
+    else:
+        found = name in localized and (folder == "default" or folder not in names(apple.get("nonLocaleFolders", ())))
+    return "text" if found else None
+
+
+def _files_below(base, depth):
+    """Relative component tuples of files at most `depth` folders below base."""
+    try:
+        entries = sorted(os.listdir(base))
+    except OSError:
+        return
+    for entry in entries:
+        path = os.path.join(base, entry)
+        if os.path.isfile(path):
+            yield (entry,)
+        elif depth and os.path.isdir(path):
+            for rest in _files_below(path, depth - 1):
+                yield (entry,) + rest
+
+
+def has_listing_file(store, tree, rules):
+    """True when the store tree holds a file that listing_path recognizes."""
+    areas = (("metadata", 1), ("screenshots", 2)) if store == "apple" else (("metadata", 3),)
+    return any(listing_path(store, area, parts, rules)
+               for area, depth in areas for parts in _files_below(tree[area], depth))
+
+
 def play_locales(metadata):
     return [os.path.join(metadata, n) for n in _subdirs(metadata)]
 

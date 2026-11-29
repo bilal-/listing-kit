@@ -339,21 +339,28 @@ git diff --cached --name-status --no-renames -z "${base[@]}" -- | (
           fi ;;
       esac
       case "$rel" in
-        fastlane|fastlane/*|ios/fastlane|ios/fastlane/*|android/fastlane|android/fastlane/*|store-assets/*|.listing-kit/*|app.json) found=0 ;;
-        *.pbxproj|Info.plist|*/Info.plist|AndroidManifest.xml|*/AndroidManifest.xml|build.gradle|*/build.gradle|build.gradle.kts|*/build.gradle.kts|gradle/libs.versions.toml|*/gradle/libs.versions.toml)
-          case "/$rel/" in
 RUN
+  # The trigger patterns come from review_hook.py, which the Python runner also uses.
   python3 -I -B - "$SELF_DIR/../lib" <<'PYSKIP'
 import sys
 sys.path.insert(0, sys.argv[1])
-from review_hook import SKIP, SKIP_SUFFIXES
+from review_hook import DISCOVERY_DIRS, NATIVE_INPUTS, ROOT_INPUTS, SKIP, SKIP_SUFFIXES
+names = lambda items: [item.decode() for item in items]
+literal = [p for p in names(ROOT_INPUTS) if "*" not in p]
+trees = [p for d in names(DISCOVERY_DIRS) for p in (d, d + "/*")] + ["store-assets/*", ".listing-kit/*"]
+print("        " + "|".join(trees + literal) + ") found=0 ;;")
+for pattern in names(ROOT_INPUTS):
+    if "*" in pattern:
+        print("        " + pattern + ') case "$rel" in */*) ;; *) found=0 ;; esac ;;')
+native = [q for p in names(NATIVE_INPUTS) for q in ((p,) if p.startswith("*") else (p, "*/" + p))]
+print("        " + "|".join(native) + ")")
+print('          case "/$rel/" in')
 patterns = ["*/" + name + "/*" for name in sorted(SKIP)] + ["*" + ext + "/*" for ext in SKIP_SUFFIXES]
 print("            " + "|".join(patterns) + ") ;;")
 PYSKIP
   cat <<'RUN'
             *) found=0 ;;
           esac ;;
-        app.config.*) case "$rel" in */*) ;; *) found=0 ;; esac ;;
       esac
     done
   done
