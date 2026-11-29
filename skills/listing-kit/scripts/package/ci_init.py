@@ -87,8 +87,11 @@ def generated(path):
     """A regular file whose first line is the marker this command writes."""
     if path.is_symlink() or not path.is_file():
         return False
-    with path.open("rb") as stream:
-        return stream.readline(256).rstrip(b"\r\n") == MARKER.encode()
+    try:
+        with path.open("rb") as stream:
+            return stream.readline(256).rstrip(b"\r\n") == MARKER.encode()
+    except OSError:
+        return False  # An unreadable file is not one this command can vouch for.
 
 
 if __name__ == "__main__":
