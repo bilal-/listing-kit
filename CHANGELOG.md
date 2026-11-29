@@ -3,7 +3,7 @@
 Notable changes to listing-kit. Versions follow the plugin manifest
 (`.claude-plugin/plugin.json`).
 
-## Unreleased
+## 0.6.1 (2026-11-29)
 
 ### Store publishing
 
