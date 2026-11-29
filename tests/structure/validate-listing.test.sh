@@ -294,6 +294,15 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "01_tv.png: 1920x1080 is not an App Store screenshot size for this folder"
 remove_fixture "$T"
 
+it "deferring Apple TV does not hide a wrong-size iMessage screenshot"
+apple_only; png "$T/fastlane/screenshots/iMessage/en-US/01_tv.png" 1920 1080 8 2
+mkdir -p "$T/.listing-kit"
+printf '%s\n' '{"apple":{"en-US":{"deferredScreenshots":{"Apple TV":"later"}}}}' > "$T/.listing-kit/asset-plan.json"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "01_tv.png: 1920x1080 is not an App Store screenshot size for this folder"
+remove_fixture "$T"
+
 it "a Play graphic whose name differs only in case fails with a rename hint"
 play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
