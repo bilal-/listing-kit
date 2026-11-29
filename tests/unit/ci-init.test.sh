@@ -128,6 +128,19 @@ for doc in (gh, gl):
 PY
 assert_eq 0 "$?"
 
+it "both providers also run for files that change platform detection or the fastlane directory"
+python3 - "$github" "$include" <<'PYDETECT'
+from pathlib import Path
+import sys
+for path, suffix in zip(sys.argv[1:], ("/**", "/**/*")):
+    doc = Path(path).read_text()
+    for pattern in ("app.json", "app.config.*", "**/*.pbxproj", "**/Info.plist", "**/AndroidManifest.xml",
+                    "**/build.gradle", "**/build.gradle.kts", "**/gradle/libs.versions.toml",
+                    "ios/fastlane" + suffix, "android/fastlane" + suffix):
+        assert "'apps/my app/" + pattern + "'" in doc, (path, pattern)
+PYDETECT
+assert_eq 0 "$?"
+
 it "every GitHub action uses a full SHA with a version comment"
 python3 - "$github" "$ROOT/.github/workflows/tests.yml" <<'PYPINS'
 from pathlib import Path
