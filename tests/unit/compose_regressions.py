@@ -192,6 +192,10 @@ class Composer(unittest.TestCase):
             self.assertEqual(self.run_cli(), 0, self.log)
         self.assertEqual(self.out.read_bytes(), png())
 
+    def test_compose_honors_disabled_imagemagick(self):
+        with patch.dict(os.environ, LK_NO_IMAGEMAGICK="1"), patch("shutil.which", return_value="/bin/magick"):
+            self.assertIsNone(compose.magick())
+
     def test_raw_only_never_checks_for_a_browser(self):
         with patch.object(cdp, "find_browser", side_effect=AssertionError("browser lookup")), \
              patch.object(compose, "magick", return_value=True), patch.object(compose, "build", return_value=png()):

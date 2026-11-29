@@ -129,6 +129,8 @@ def text_of(rec):
 
 
 def magick():
+    if os.environ.get("LK_NO_IMAGEMAGICK"):
+        return None
     for cmd in (["magick"], ["convert"]):
         if shutil.which(cmd[0]):
             return cmd

@@ -155,6 +155,12 @@ for name in python3 ImageMagick Chromium maestro adb fastlane .listing-kit/listi
   assert_contains "$out" "OK $name"
 done
 if [ "$(uname -s)" = Darwin ]; then assert_contains "$out" 'OK xcrun simctl'; fi
+it "doctor rejects a shell builtin or directory as the explicit browser"
+for candidate in : "$STUB_BIN"; do
+  out="$(LK_BROWSER="$candidate" PATH="$STUB_BIN" "$cli" doctor 2>&1)"
+  assert_contains "$out" 'MISSING Chromium'
+done
+
 it "relative dispatcher and doctor invocations ignore exported CDPATH"
 ln -s "$area/retired" tools
 out="$(CDPATH=. PATH="$STUB_BIN" tools/bin/listing-kit version 2>&1)"
