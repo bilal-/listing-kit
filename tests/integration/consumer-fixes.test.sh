@@ -49,11 +49,20 @@ done
 it "metadata-only languages can reuse platform-root captures, and manual shared sizes stay assigned"
 fake_png "$T/fastlane/screenshots/appleTV/en-US/tv.png" 1920 1080
 fake_png "$T/fastlane/screenshots/iMessage/en-US/message.png" 1206 2622
+# de-DE has copy but no captures. Only the platform-root folders hold en-US captures here.
+remove_fixture "$T/store-assets/apple/en-US/screenshots"
+cp -R "$T/fastlane/metadata/en-US" "$T/fastlane/metadata/de-DE"
+OUT="$(validate)"
+assert_contains "$OUT" "locale de-DE:"
+assert_contains "$OUT" "screenshots en-US:"
+assert_not_contains "$OUT" "screenshots de-DE:"
 fake_png "$T/store-assets/apple/en-US/screenshots/ipad-12-9/old.png" 2048 2732
 cp "$F/expo/app.json" "$T/"
 OUT="$(validate)"
 assert_contains "$OUT" "Apple TV screenshots present"
 assert_contains "$OUT" 'no iPad 13" screenshots'
+assert_not_contains "$OUT" "screenshots de-DE:"
+remove_fixture "$T/fastlane/metadata/de-DE"
 it "the Play validator, review and hand upload reject an invalid manual size"
 bad_play="$T/store-assets/play/en-US/screenshots/xr/off-size.png"
 fake_png "$bad_play" 1206 2622
