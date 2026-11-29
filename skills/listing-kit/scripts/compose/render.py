@@ -151,10 +151,16 @@ PROBE = r"""(userLayout => {
   const d = document.querySelector('[data-check="device"]');
   if (d) {
     const img = d.matches("img") ? d : d.querySelector("img");
+    if (!img) {
+      out.deviceProblem = "data-check=device requires an img";
+      return out;
+    }
     const r = img.getBoundingClientRect(), fit = getComputedStyle(img).objectFit;
     const sw = r.width / img.naturalWidth, sh = r.height / img.naturalHeight;
-    const scale = fit === "contain" ? Math.min(sw,sh) : Math.max(sw,sh);
-    const w = img.naturalWidth*scale, h = img.naturalHeight*scale;
+    const scales = {contain: Math.min(sw,sh), cover: Math.max(sw,sh),
+                    "scale-down": Math.min(1,sw,sh), none: 1};
+    const w = fit === "fill" ? r.width : img.naturalWidth*scales[fit];
+    const h = fit === "fill" ? r.height : img.naturalHeight*scales[fit];
     const x = r.left+(r.width-w)/2, y = r.top+(r.height-h)/2;
     let l=Math.max(0,r.left,x), t=Math.max(0,r.top,y);
     let right=Math.min(W,r.right,x+w), bottom=Math.min(H,r.bottom,y+h);
@@ -270,6 +276,8 @@ def render(renderer, template, size, locale, style, fonts, text, raw=None, shot_
         worst = have if worst is None else min(worst, have)
         if have < need:
             problems.append("contrast %.2f:1 for %s (%s), needs %.1f:1" % (have, t["sample"], t["colour"], need))
+    if info.get("deviceProblem"):
+        problems.append(info["deviceProblem"])
     dev = info.get("device")
     if dev and fit == "contain" and dev["crop"] > 0.00001:
         problems.append("the capture is cropped (%.2f%%)" % (dev["crop"] * 100))

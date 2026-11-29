@@ -607,6 +607,22 @@ class Layout(unittest.TestCase):
         return render.render(self.renderer, template, kw.pop("size", (600, 300)), "en-US",
                              {"palette": palette}, dict(headline=[font], detail=[font]), text, **kw)[1]
 
+    def test_device_crop_uses_css_object_fit(self):
+        for fit, crop in (("fill", 0), ("contain", 0), ("scale-down", 0), ("none", 0.5), ("cover", 0.75)):
+            with self.subTest(fit=fit):
+                page = ('<img data-check="device" src="/raw.png" '
+                        'style="width:20px;height:20px;object-fit:%s">' % fit)
+                assets = {"/index.html": page.encode(), "/raw.png": png(40, 10)}
+                _, info = self.renderer.render(assets, 100, 100, probe=render.PROBE + "(true)")
+                self.assertAlmostEqual(info["device"]["crop"], crop)
+
+    def test_device_wrapper_without_image_reports_template_problem(self):
+        assets = {"/index.html": b'<div data-check="device"></div>'}
+        with patch.object(render, "page_assets", return_value=assets):
+            _, report = render.render(self.renderer, "custom", (100, 100), "en-US", {},
+                                      {"headline": [], "detail": []}, {}, user=True)
+        self.assertIn("data-check=device requires an img", report["problems"])
+
     def test_preview_frame_paints_inline_template(self):
         font = str(next((ROOT / "skills/listing-kit").rglob("*.ttf")))
         rec = dict(kind="graphic", size=[600, 300], outputPath="header.png", slotId="header-16x9",
