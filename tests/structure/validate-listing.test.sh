@@ -256,6 +256,14 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "must be 24-bit no-alpha"
 remove_fixture "$T"
 
+it "a Play locale with only console screenshots still enforces the per-type maximum"
+play_only
+for i in 1 2 3 4 5 6 7 8 9; do png "$T/store-assets/play/fr-FR/screenshots/phone/$i.png" 1080 1920 8 2; done
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "9 screenshots (Play max is 8"
+remove_fixture "$T"
+
 it "a Play graphic whose name differs only in case fails with a rename hint"
 play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?

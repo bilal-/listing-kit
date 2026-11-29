@@ -179,6 +179,9 @@ def play_shots(root, locale, rules, requirements, tree=None, expected=None, cove
             if promotion and promoted(promotion, w, h):
                 eligible += 1
         if coverage_only:
+            # No metadata rows for this locale, but supply still rejects an over-full type.
+            if count > slot["max"]:
+                yield "FAIL", f'{label}: {count} screenshots (Play max is {slot["max"]} per display class)'
             continue
         if expected is not None:
             count = valid[slot["id"]]
