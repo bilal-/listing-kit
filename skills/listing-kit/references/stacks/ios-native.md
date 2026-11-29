@@ -26,11 +26,11 @@ app content on the target runtime before driving every planned state.
 
 ### Optional Duo capture
 
-Run the read-only preflight using the selected Xcode (it honors `DEVELOPER_DIR`):
+From the installed skill directory, run the read-only preflight using the selected Xcode (it honors `DEVELOPER_DIR`):
 
 ```sh
 # Handle exit 3 explicitly; do not let set -e abort the whole listing run.
-if python3 scripts/doctor/iphone-duo.py; then
+if python3 scripts/doctor/iphone-duo.py "/absolute/path/to/mobile-app"; then
   echo "Duo tooling ready; propose it only if the user wants this target."
 else
   status=$?
