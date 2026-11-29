@@ -2,7 +2,7 @@
 
 Keep your App Store and Google Play listing in git with the app. Review copy and screenshots in pull requests, see what changed between releases, and roll back a bad edit. An agent can work on the same files as your team.
 
-<a href="CHANGELOG.md"><img alt="Version: 0.5.0" src="https://img.shields.io/badge/version-0.5.0-blue"></a>
+<a href="CHANGELOG.md"><img alt="Version: 0.6.0" src="https://img.shields.io/badge/version-0.6.0-blue"></a>
 
 Turn a running app into ordered store screenshots, graphics, fastlane text files and a review page you can open in a browser.
 
@@ -22,7 +22,7 @@ Installing the skill does not put the launcher on PATH. Ask the agent to run `bi
 
 Open the app's directory with your agent and ask **“Prepare my store listing.”** Run `listing-kit detect` there and use the Apple and Play paths it prints for copy, screenshots and graphics. Pick the screens, order, copy and devices before the build. The agent writes the plan and Maestro flows and helps build and install the app.
 
-These commands are in the [Unreleased changelog](CHANGELOG.md#unreleased). Use a checkout or plugin revision that contains the launcher. Install the app on a matching iOS simulator on a Mac or on a running Android emulator. Automated capture needs Maestro and its JDK. Install ImageMagick and a supported browser for framed shots.
+These commands need listing-kit 0.6.0 or later. Install the app on a matching iOS simulator on a Mac or on a running Android emulator. Automated capture needs Maestro and its JDK. Install ImageMagick and a supported browser for framed shots.
 
 With the plan and app ready, run these commands from the app directory.
 
@@ -35,13 +35,13 @@ listing-kit review
 listing-kit handoff --open
 ```
 
-Open `listing-review.html` to check the finished listing. Handoff opens `.listing-kit/upload/INDEX.html`. Follow the index to paste the text and upload each image yourself in App Store Connect or Play Console. [First run with Recipe Box](docs/GUIDE.md)
+Open `listing-review.html` to check the finished listing. `listing-kit hook install` keeps it current on each commit, `listing-kit template new <name>` starts an app-owned screenshot template, and `listing-kit ci init` adds a validation workflow ([CI](docs/CI.md)). Handoff opens `.listing-kit/upload/INDEX.html`. Follow the index to paste the text and upload each image yourself in App Store Connect or Play Console. [First run with Recipe Box](docs/GUIDE.md)
 
 ## What runs locally
 
 The kit supports native iOS, native Android, Flutter and React Native (including Expo). Capture needs an installed app and a matching iOS simulator or running Android emulator. Maestro navigates and checks the screen. Compose turns captures into store images. You choose the screens, supply real listing details and approve changes to existing content.
 
-Fastlane setup checks store access. Pull imports listing text and keeps remote screenshot references. **Publishing is preview-only by default.** The publish command prints the summary and proposed command. Upload by hand until the store's live test passes. Build distribution has a separate [release guide](docs/RELEASES.md).
+Fastlane setup checks store access. Pull imports listing text and keeps remote screenshot references. **Real uploads are turned off for both stores.** The publish command prints each file it would send, text diffs and the proposed fastlane command. Play can also check an edit with Google without applying it (`publish --validate-only`). Upload by hand until the store's live test passes. Build distribution has a separate [release guide](docs/RELEASES.md).
 
 | Requirement | When you need it |
 | --- | --- |
