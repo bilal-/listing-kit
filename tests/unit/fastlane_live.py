@@ -138,6 +138,25 @@ class LivePull(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertNotIn("73917391", out)
 
+    def test_play_graphic_names_come_from_the_rules(self):
+        sys.path.insert(0, str(KIT / "scripts/fastlane"))
+        self.addCleanup(sys.path.pop, 0)
+        import lk_fastlane as lk
+
+        rules = lk.specs.load()
+        icon = next(g for g in rules["stores"]["play"]["graphics"] if g["file"] == "icon")
+        icon["file"] = "brandIcon"  # as an app's specs.override.json can set
+        images = self.app / "metadata/en-US/images"
+        images.mkdir(parents=True)
+        for name in ("brandIcon.png", "Icon.png", "featureGraphic.png", "notes.png"):
+            (images / name).write_bytes(b"png")
+        store = lk.Store("play", "example.play", self.app, {"fastlaneDir": self.app},
+                         rules, {}, {}, "", None, FIXTURE / "play.json")
+        found = lk.inventory(store, self.app / "metadata", self.app / "metadata")
+        # supply needs exact names on case-sensitive systems, so Icon.png is not staged.
+        self.assertEqual(sorted(found.graphics), ["metadata/en-US/images/brandIcon.png",
+                                                  "metadata/en-US/images/featureGraphic.png"])
+
     def test_apple_tv_screenshots_are_not_sent_through_ios_deliver(self):
         sys.path.insert(0, str(KIT / "scripts/fastlane"))
         self.addCleanup(sys.path.pop, 0)
