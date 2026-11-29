@@ -4,6 +4,8 @@ import json
 import plistlib
 import re
 
+# A legacy WatchKit 2 app is its own application target with a watchos SDK.
+APPLICATION_TYPES = ("com.apple.product-type.application", "com.apple.product-type.application.watchapp2")
 TOKEN = re.compile(r'\s+|/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|[{}()=;,]|(?:(?!/\*|//)[^\s{}()=;,"])+', re.S)
 
 
@@ -66,7 +68,7 @@ def application_settings(path):
             project = openstep(data.decode())
     objects = project["objects"]
     for target in objects.values():
-        if target.get("isa") != "PBXNativeTarget" or target.get("productType") != "com.apple.product-type.application":
+        if target.get("isa") != "PBXNativeTarget" or target.get("productType") not in APPLICATION_TYPES:
             continue
         configs = objects.get(target.get("buildConfigurationList"), {})
         refs = configs.get("buildConfigurations")
