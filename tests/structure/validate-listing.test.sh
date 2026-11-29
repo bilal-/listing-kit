@@ -256,6 +256,13 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "must be 24-bit no-alpha"
 remove_fixture "$T"
 
+it "a Play graphic whose name differs only in case fails with a rename hint"
+play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "rename images/Icon.png to images/icon.png"
+remove_fixture "$T"
+
 it "a missing Play icon fails (it's required)"
 play_only; rm "$T/$IMG/icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?

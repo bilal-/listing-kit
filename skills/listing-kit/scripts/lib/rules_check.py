@@ -211,6 +211,13 @@ def play_graphic(directory, graphic, requirements):
         yield "FAIL", f"images/{stem}/ is not uploaded by fastlane supply; move the file to images/{stem}.png"
     paths = [p for p in listing.images(directory) if Path(p).stem == stem]
     if not paths:
+        # supply's glob is case-folded only on case-insensitive filesystems; Linux CI needs the exact name.
+        for other in listing.images(directory):
+            if Path(other).stem.casefold() == stem.casefold():
+                name = Path(other).name
+                yield "FAIL", (f"rename images/{name} to images/{stem}{Path(other).suffix.lower()}; "
+                               "fastlane supply matches this name exactly on case-sensitive systems")
+                return
         if level == "upcoming" and "from" not in graphic["required"] and not requirements.verbose:
             return
         yield from missing(level, reason, f"{label} MISSING: images/{stem}")
