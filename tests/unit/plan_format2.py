@@ -197,6 +197,15 @@ class FormatTwo(unittest.TestCase):
         self.data["targets"].append(dict(self.target, id="car-wide", size=[1024, 768], suffix="wide"))
         self.assertEqual(self.check(), [])
 
+    def test_console_only_size_is_refused_on_the_fastlane_route(self):
+        # deliver 2.242 cannot classify 1512x2316, so a fastlane-route target fails at plan time.
+        self.target.update(id="ipad", store="apple", slot="ipad-11", size=[1512, 2316], suffix="ipad11")
+        self.assertIn(("ERROR", "targets[0].size",
+                       '1512x2316 is console-only for ipad-11; set "upload": "console" on this target'),
+                      self.check())
+        self.target["upload"] = "console"
+        self.assertNotIn("targets[0].size", [path for _, path, _ in self.check()])
+
     def test_tv_vision_filename(self):
         classify = lambda p: specs.apple_slot_for_file(self.rules, 3840, 2160, p)["id"]
         # deliver 2.242 checks only path_lower.include?("vision"), even under appleTV/.
