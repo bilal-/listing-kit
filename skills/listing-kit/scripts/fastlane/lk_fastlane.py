@@ -1029,7 +1029,7 @@ def summary(store, local, remote, state, pending=()):
             note_status[key] = "changed"
     if notes.keys() & pending_files:
         print(store.name, "release notes held pending readback")
-    elif notes and state.get("publishedNotes", {}).get(store.code) in (
+    elif notes and "changed" not in note_status.values() and state.get("publishedNotes", {}).get(store.code) in (
             {k: file_hash(p) for k, p in notes.items()},
             {k: local.working_text_hashes[p] for k, p in notes.items()}):
         print(store.name, "previously completed release-note replacement skipped for", store.code)
