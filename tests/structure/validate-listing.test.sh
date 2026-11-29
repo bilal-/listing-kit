@@ -278,11 +278,27 @@ assert_eq 1 "$RC"
 assert_contains "$OUT" "rename this Apple TV screenshot"
 remove_fixture "$T"
 
+it "deferring Vision Pro does not hide a vision-named Apple TV screenshot"
+apple_only; png "$T/fastlane/screenshots/appleTV/en-US/television.png" 3840 2160 8 2
+mkdir -p "$T/.listing-kit"
+printf '%s\n' '{"apple":{"en-US":{"deferredScreenshots":{"Apple Vision Pro":"later"}}}}' > "$T/.listing-kit/asset-plan.json"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "rename this Apple TV screenshot"
+remove_fixture "$T"
+
 it "a Play graphic whose name differs only in case fails with a rename hint"
 play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
 assert_eq 1 "$RC"
 assert_contains "$OUT" "rename images/Icon.png to images/icon.png"
+remove_fixture "$T"
+
+it "a case variant beside a Play graphic fails as a duplicate, as handoff does"
+play_only; png "$T/$IMG/FeatureGraphic.jpg" 1024 500 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "duplicate featureGraphic candidates"
 remove_fixture "$T"
 
 it "a missing Play icon fails (it's required)"

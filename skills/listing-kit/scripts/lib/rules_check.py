@@ -228,6 +228,10 @@ def play_graphic(directory, graphic, requirements):
         if level == "upcoming" and "from" not in graphic["required"] and not requirements.verbose:
             return
         yield from missing(level, reason, f"{label} MISSING: images/{stem}")
+    # A case variant beside the exact name is a second candidate for supply on
+    # case-insensitive systems, and handoff packages both.
+    paths += [p for p in listing.images(directory)
+              if paths and Path(p).stem != stem and Path(p).stem.casefold() == stem.casefold()]
     if len(paths) > 1:
         yield "FAIL", f'duplicate {stem} candidates: {", ".join(map(str, paths))}'
     for path, (w, h, depth, color), status, notes in inspected(paths):

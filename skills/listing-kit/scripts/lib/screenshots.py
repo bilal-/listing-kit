@@ -31,12 +31,13 @@ def active(root, store, locale, rules, deferred=(), nonempty=os.path.getsize, tr
                 slot = specs.apple_slot_for_file(rules, *size, str(relative), suffixes)
                 if framed and not path.stem.lower().endswith("_framed") and not (slot and slot["id"] == "watch"):
                     continue
-                if slot and slot["id"] in deferred:
-                    continue
                 error = ""
                 if platform == "appleTV" and slot and slot["id"] == "vision-pro":
+                    # Report before deferral: a deferred Vision Pro slot must not hide a misnamed TV file.
                     error = (f"{path.name}: deliver files a 3840x2160 path containing 'vision' as Apple Vision Pro; "
                              "rename this Apple TV screenshot")
+                elif slot and slot["id"] in deferred:
+                    continue
                 elif not slot or platform == "appleTV" and slot.get("folder") != platform:
                     error = "{}: {}x{} is not an App Store screenshot size for this folder".format(path.name, *size)
                 yield Shot(path, "iMessage" if platform == "iMessage" else "", slot, size, error)
