@@ -322,48 +322,61 @@ def verify_rgb(data, width, height, deadline):
 def inline_asset(url, assets):
     asset = assets[url]
     data = asset if isinstance(asset, bytes) else Path(asset).read_bytes()
-    mime = render.cdp.MIME[os.path.splitext(url)[1]].split(";")[0]
+    mime = render.cdp.MIME.get(os.path.splitext(url)[1])
+    if not mime:
+        raise ValueError("unsupported preview image format: %s" % url)
+    mime = mime.split(";")[0]
     return "data:%s;base64,%s" % (mime, base64.b64encode(data).decode("ascii"))
+
+
+def preview_frame(job, renderer):
+    w, h = job.rec["size"]
+    if job.user:
+        png = build(job, renderer)
+        if png is None:
+            return None
+        page = '<style>*{margin:0}</style><img alt="" src="%s">' % inline_asset("/image.png", {"/image.png": png})
+    elif job.template:
+        assets = render.page_assets(**job.asset_args())
+        page = assets["/index.html"].decode()
+        def stylesheet(match):
+            css = assets[match[1]]
+            css = css.decode() if isinstance(css, bytes) else Path(css).read_text(encoding="utf-8")
+            css = re.sub(r"url\((/[^)]+)\)", lambda m: "url(" + inline_asset(m[1], assets) + ")", css)
+            return "<style>" + css + "</style>"
+        page = re.sub(r'<link rel="stylesheet" href="(/[^"]+)">', stylesheet, page)
+        page = re.sub(r'(<img [^>]*?src=")(/[^"]+)"',
+                      lambda m: m[1] + inline_asset(m[2], assets) + '"', page)
+    else:
+        source = job.raw or job.source
+        if not source:
+            source = job.out
+        key = "/image" + Path(source).suffix.lower()
+        page = ('<!doctype html><style>*{margin:0}img{width:100vw;height:100vh;object-fit:contain}</style>'
+                '<img alt="" src="%s">' % inline_asset(key, {key: job.read_input(source)}))
+    scale = min(300 / w, 420 / h, 1)
+    label = html.escape(job.rec["outputPath"])
+    return ('<figure><figcaption>%s</figcaption><div style="width:%gpx;height:%gpx">'
+                  '<iframe sandbox title="%s" width="%d" height="%d" style="transform:scale(%.9f)" '
+                  'srcdoc="%s"></iframe></div></figure>' %
+                  (label, w*scale, h*scale, label, w, h, scale, html.escape(page, quote=True)))
 
 
 def preview_page(jobs, renderer=None):
     frames = []
     for job in jobs:
-        if job.problems:
-            label = html.escape(job.rec["outputPath"])
-            detail = html.escape(", ".join(job.problems))
-            frames.append(f"<figure><figcaption>{label}</figcaption><p>{detail}</p></figure>")
-            continue
-        w, h = job.rec["size"]
-        if job.user:
-            png = build(job, renderer)
-            if png is None:
-                raise ValueError("%s: %s" % (job.rec["outputPath"], ", ".join(job.problems)))
-            page = '<style>*{margin:0}</style><img alt="" src="%s">' % inline_asset("/image.png", {"/image.png": png})
-        elif job.template:
-            assets = render.page_assets(**job.asset_args())
-            page = assets["/index.html"].decode()
-            def stylesheet(match):
-                css = assets[match[1]]
-                css = css.decode() if isinstance(css, bytes) else Path(css).read_text(encoding="utf-8")
-                css = re.sub(r"url\((/[^)]+)\)", lambda m: "url(" + inline_asset(m[1], assets) + ")", css)
-                return "<style>" + css + "</style>"
-            page = re.sub(r'<link rel="stylesheet" href="(/[^"]+)">', stylesheet, page)
-            page = re.sub(r'(<img [^>]*?src=")(/[^"]+)"',
-                          lambda m: m[1] + inline_asset(m[2], assets) + '"', page)
-        else:
-            source = job.raw or job.source
-            if not source:
-                source = job.out
-            key = "/image" + Path(source).suffix.lower()
-            page = ('<!doctype html><style>*{margin:0}img{width:100vw;height:100vh;object-fit:contain}</style>'
-                    '<img alt="" src="%s">' % inline_asset(key, {key: job.read_input(job.raw) if job.raw else source}))
-        scale = min(300 / w, 420 / h, 1)
+        if not job.problems:
+            try:
+                frame = preview_frame(job, renderer)
+                if frame is not None:
+                    frames.append(frame)
+                    continue
+            except (OSError, ValueError, zlib.error, render.RenderError,
+                    render.cdp.BrowserError, subprocess.SubprocessError) as exc:
+                job.problems.append(str(exc))
         label = html.escape(job.rec["outputPath"])
-        frames.append('<figure><figcaption>%s</figcaption><div style="width:%gpx;height:%gpx">'
-                      '<iframe sandbox title="%s" width="%d" height="%d" style="transform:scale(%.9f)" '
-                      'srcdoc="%s"></iframe></div></figure>' %
-                      (label, w*scale, h*scale, label, w, h, scale, html.escape(page, quote=True)))
+        detail = html.escape(", ".join(job.problems))
+        frames.append(f"<figure><figcaption>{label}</figcaption><p>{detail}</p></figure>")
     return ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; """
             """form-action 'none'; base-uri 'none'; font-src data:; img-src data:; frame-src 'self' about:"><title>Listing preview</title>"""
@@ -406,25 +419,32 @@ def compose_outputs(args, man, state, templates, input_roots):
         rel = ".listing-kit/preview.html"
         current = state.digest(rel)
         conflict = current and current != state.outputs.get(rel, {}).get("sha256")
-        failures = [job for job in jobs if job.problems]
-        report_failures(failures)
-        if conflict and failures and args.adopt:
-            raise ValueError(f"{rel}: cannot adopt an existing preview with failed inputs")
         if conflict and not args.adopt:
             raise ValueError("%s: %s" % (rel, ownership.CONFLICT))
+        missing_browser = False
         with ExitStack() as resources:
             renderer = None
-            if any(job.user and not job.problems for job in jobs):
-                browser, renderer = render.open_browser()
-                resources.callback(browser.close)
+            user_jobs = [job for job in jobs if job.user and not job.problems]
+            if user_jobs:
+                try:
+                    browser, renderer = render.open_browser()
+                    resources.callback(browser.close)
+                except (OSError, render.cdp.BrowserError, subprocess.TimeoutExpired) as exc:
+                    missing_browser = True
+                    for job in user_jobs:
+                        job.problems.append(str(exc))
             page = preview_page(jobs, renderer)
+        failures = [job for job in jobs if job.problems]
+        report_failures(failures)
+        if conflict and failures:
+            raise ValueError(f"{rel}: cannot adopt an existing preview with failed inputs")
         sha = hashlib.sha256(page).hexdigest()
         if current != sha or rel not in state.outputs or state.outputs[rel]["sha256"] != sha:
             state.publish(rel, page, dict(sha256=sha, content=sha, style=sha), current if args.adopt else None)
             if conflict:
                 print("adopting " + rel)
         print(os.path.join(root, rel))
-        return int(bool(failures))
+        return 3 if missing_browser else int(bool(failures))
 
     todo, restyled, failed = [], [], []
     planned = {rec["outputPath"] for rec in man["outputs"]}

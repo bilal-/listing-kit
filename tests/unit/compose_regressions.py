@@ -253,6 +253,42 @@ class Composer(unittest.TestCase):
         self.assertNotIn("adopting shots/a.png", self.log)
         self.assertEqual(self.out.read_bytes(), b"keep")
 
+    def test_preview_reports_unsupported_and_symlinked_icons_per_output(self):
+        source = self.root / "icon.tiff"
+        source.write_bytes(b"unknown format")
+        link = self.root / "icon.png"
+        link.symlink_to(self.raw)
+        for path in (source, link):
+            self.man["outputs"].append(dict(kind="graphic", slotId="icon", size=[2, 2],
+                                            outputPath="shots/" + path.name, **{"from": path.name}))
+        self.assertEqual(self.run_cli("--preview"), 1, self.log)
+        page = (self.kit / "preview.html").read_text()
+        self.assertEqual(page.count("<iframe"), 1)
+        self.assertEqual(page.count("<figure>"), 3)
+        self.assertIn("unsupported preview image", page)
+        self.assertIn("shots/icon.png:", self.log)
+
+    def test_preview_keeps_valid_outputs_after_template_errors(self):
+        frame = dict(self.rec, styleMode="framed", outputPath="shots/b.png")
+        user = dict(frame, template="custom", outputPath="shots/c.png")
+        self.man["outputs"].extend([frame, user])
+        with patch.object(compose.plan, "compose_inputs", return_value=(self.man, {"custom": Mock()}, {})), \
+                patch.object(render, "page_assets", side_effect=render.RenderError("invalid <font>")), \
+                patch.object(render, "open_browser", return_value=(Mock(), Mock())), \
+                patch.object(render, "render", side_effect=render.RenderError("invalid layout")):
+            self.assertEqual(self.run_cli("--preview"), 1, self.log)
+        page = (self.kit / "preview.html").read_text()
+        self.assertIn("invalid &lt;font&gt;", page)
+        self.assertIn("invalid layout", page)
+        self.assertEqual(page.count("<iframe"), 1)
+
+    def test_user_preview_missing_browser(self):
+        self.man["outputs"].append(dict(self.rec, styleMode="framed", template="custom", outputPath="shots/b.png"))
+        with patch.object(compose.plan, "compose_inputs", return_value=(self.man, {"custom": Mock()}, {})), \
+                patch.dict(os.environ, LK_BROWSER=str(self.root / "missing")):
+            self.assertEqual(self.run_cli("--preview"), 3, self.log)
+        self.assertEqual((self.kit / "preview.html").read_text().count("<iframe"), 1)
+
     def test_unsuccessful_preview_does_not_report_adoption(self):
         preview = self.kit / "preview.html"
         preview.write_text("keep")
