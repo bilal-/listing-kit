@@ -729,7 +729,7 @@ def working_inventory(store, require_outputs=False):
     source = inventory(store, store.trees["metadata"], store.trees["screenshots"])
     coverage = {}
     if store.data:
-        active = [t for t in plan.targets(store.data, store.name) if t.get("status") != "held"]
+        active = plan.publish_targets(store.data, store.name)
         coverage = apple_assets.planned_coverage(
             store.root, store.data, store.rules, store.manifest["outputs"], publish_store=store.name,
             text_locales={path.parent.name for path in source.text.values()} if store.name == "apple" else ())
@@ -805,7 +805,7 @@ def prepared(store, view, platforms):
     if store.data:
         # Console images participate in validation but stay outside the upload inventory.
         assets = store.trees["storeAssets"]
-        active = [t for t in plan.targets(store.data, store.name) if t.get("status") != "held"]
+        active = plan.publish_targets(store.data, store.name)
         ids = {t["id"] for t in active}
         held_paths = {store.root / row["outputPath"] for row in store.manifest["outputs"]
                       if row["kind"] == "screenshot" and row["targetId"] not in ids}

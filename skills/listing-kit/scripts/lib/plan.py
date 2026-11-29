@@ -56,6 +56,11 @@ def targets(data, store=None, state="active"):
             and (state is None or t["state"] == state)]
 
 
+def publish_targets(data, store):
+    """Active targets eligible for this store's publish view, in plan order."""
+    return [target for target in targets(data, store) if target.get("status") != "held"]
+
+
 def screens_for(data, target_id):
     return [s for s in data["screens"] if target_id in s.get("only", [target_id])
             and target_id not in s.get("except", [])]
@@ -972,9 +977,8 @@ def coverage(data, rules, outputs, publish_store=None, *, disk_apple=(), text_lo
     result = {"apple": {}, "play": {}, "inferred": specs.conditions_from_plan(data, rules=rules)}
     suffixes = apple_suffixes(data, rules)
     locales = [_locale(item) for item in data["locales"]]
-    for target in targets(data, publish_store):
-        if publish_store and target.get("status") == "held":
-            continue
+    selected = publish_targets(data, publish_store) if publish_store else targets(data)
+    for target in selected:
         store = target["store"]
         slot = specs.slot(rules, store, target["slot"])
         codes = [loc[store] for loc in _target_locales(locales, target)]
