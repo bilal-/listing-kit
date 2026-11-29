@@ -34,7 +34,6 @@ UNKNOWN = (0, 0, 0, 99)
 EXTENSIONS = (".png", ".jpg", ".jpeg")  # deliver/supply upload these (lower-case only on Linux)
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import specs
 CHUNK = 65536
 MAX_PIXELS = 64_000_000
 PNG_FORMATS = {
@@ -447,6 +446,7 @@ def snapshot_facts():
 
 
 SNAPSHOT = snapshot_facts()
+_INSPECTIONS = {}
 
 
 def _inspect(path):
@@ -456,10 +456,21 @@ def _inspect(path):
         return info, "bad" if info == UNKNOWN else "could not decode: staged review uses image headers"
     try:
         with open(path, "rb") as f:
+            stat = os.fstat(f.fileno())
+            key = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+            name = os.path.abspath(path)
+            cached = _INSPECTIONS.get(name)
+            if cached and cached[0] == key:
+                return cached[1]
             sig = f.read(2)
             f.seek(0)
-            info = _jpeg(f) if sig == b"\xff\xd8" else _png(f)
-            return info, "bad" if info == UNKNOWN else "ok"
+            try:
+                info = _jpeg(f) if sig == b"\xff\xd8" else _png(f)
+                result = (info, "bad" if info == UNKNOWN else "ok")
+            except ValueError as exc:
+                result = (UNKNOWN, "bad: " + str(exc))
+            _INSPECTIONS[name] = (key, result)
+            return result
     except ValueError as exc:
         return UNKNOWN, "bad: " + str(exc)
     except (OSError, struct.error, zlib.error):
@@ -564,6 +575,7 @@ def is_image(path):
 
 
 def apple_class(w, h, path="", rules=None):
+    import specs
     slot = specs.apple_slot_for_file(rules if rules is not None else specs.load("."), w, h, str(path))
     return slot["label"] if slot else None
 
@@ -590,6 +602,7 @@ def image_bytes(path):
 
 
 def validation_rows(paths, rules=None):
+    import specs
     rules = rules if rules is not None else specs.load(".")
     for p, (info, status) in zip(paths, validate_many(paths)):
         w, h, depth, ct = info
@@ -597,7 +610,6 @@ def validation_rows(paths, rules=None):
 
 
 if __name__ == "__main__":
-    rules = specs.load(".")
     if len(sys.argv) > 1 and sys.argv[1] == "--decode":
         paths = sys.argv[2:]
         for p, st in zip(paths, decode_many(paths)):
@@ -607,6 +619,8 @@ if __name__ == "__main__":
         for row in validation_rows(paths):
             print(row)
     else:
+        import specs
+        rules = specs.load(".")
         for p in sys.argv[1:]:
             w, h, depth, ct = image_info(p)
             size = image_bytes(p)
