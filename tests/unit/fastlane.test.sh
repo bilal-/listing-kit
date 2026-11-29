@@ -653,6 +653,22 @@ assert_contains "$out" "changed $digest screenshots/en-US/01_recipes_iphone-larg
 assert_contains "$out" "screenshots/en-US/02_recipe-detail_iphone-large.png"
 assert_contains "$(cat "$STUB_LOG")" '"--overwrite_screenshots"'
 assert_eq "$(grep -c '^apple en-US/.*png$' "$fixture/sent" 2>/dev/null)" 8
+it "a locale with Apple TV files reports the Apple TV route before asking for a selector"
+cp "$app/.listing-kit/remote.lock.json" "$fixture/before-tv.lock"
+cp "$app/.listing-kit/publish.receipt.json" "$fixture/before-tv.receipt"
+fake_png "$shots/appleTV/en-US/01_home_tv.png" 1920 1080
+cp "$shots/en-US/01_recipes_iphone-large.png" "$fixture/saved-iphone.png"
+cp "$shots/en-US/02_recipe-detail_iphone-large.png" "$shots/en-US/01_recipes_iphone-large.png"
+fake_png "$shots/en-US/01_recipes_iphone-large.png" 1320 2868
+run_lk publish "${a[@]}" --screenshots apple:en-US:APP_IPHONE_67 --yes
+assert_eq "$rc" 1
+assert_contains "$out" "Apple TV screenshots cannot be published yet"
+assert_not_contains "$out" "--screenshots apple:en-US:APP_APPLE_TV"
+assert_not_contains "$out" "Restoring this Apple locale"
+rm -r "$shots/appleTV"
+cp "$fixture/saved-iphone.png" "$shots/en-US/01_recipes_iphone-large.png"
+cp "$fixture/before-tv.lock" "$app/.listing-kit/remote.lock.json"
+cp "$fixture/before-tv.receipt" "$app/.listing-kit/publish.receipt.json"
 it "A1 receipt prevents repeat overwrite if the lock predates the successful send"
 cp "$fixture/pre-upload.lock" "$app/.listing-kit/remote.lock.json"
 touch "$fixture/reencode"

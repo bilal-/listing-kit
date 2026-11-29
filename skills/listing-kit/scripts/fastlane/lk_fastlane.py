@@ -43,6 +43,8 @@ APPLE_TEXT_WRITER = str(SCRIPTS / "fastlane/apple_text_upload.rb")
 APPLE_LOCALIZED_TEXT = {"name", "subtitle", "description", "keywords", "promotional_text",
                         "release_notes", "support_url", "marketing_url", "privacy_url"}
 APPLE_CONSOLE_HINT = "Change unsupported Apple metadata in App Store Connect."
+APPLE_TV_HINT = ('Apple TV screenshots cannot be published yet; set "upload": "console" on the '
+                 "Apple TV target and upload them in App Store Connect")
 PUBLISH_ENABLED = {"apple": False, "play": False}
 CREDENTIAL = {
     "apple": ("appleApiKeyPath", "APP_STORE_CONNECT_API_KEY_PATH", "App Store Connect API key JSON"),
@@ -1073,7 +1075,9 @@ def summary(store, local, remote, state, pending=()):
         source = local_manifest.get(key, [])
         observed = live_manifest.get(key, [])
         prior = state["galleries"].get(key)
-        if source and prior is None:
+        if source and prior is None and group[1:] == ("APP_APPLE_TV",):
+            print(store.name, group[0], "Apple TV screenshots: upload them in App Store Connect")
+        elif source and prior is None:
             print(store.name, *group, "never published from this repo; select with --screenshots",
                   ":".join((store.name, *group)))
         if group[0] in pending_locales or "*" in pending_locales:
@@ -1102,6 +1106,8 @@ def summary(store, local, remote, state, pending=()):
             raise ValueError("Apple replacement could erase an unrestorable slot; use the hand-upload folder")
         for group, members in ours.items():
             if group[0] in locales:
+                if group[1] == "APP_APPLE_TV":
+                    raise ValueError(APPLE_TV_HINT)  # restoring it would go through iOS deliver
                 if "/".join(group) not in state["galleries"] and group not in explicit:
                     raise ValueError("Restoring this Apple locale requires --screenshots %s:%s" %
                                      (store.name, ":".join(group)))
@@ -1152,8 +1158,7 @@ def upload_args(store, send, folder, apple_version=None):
                for k, p in send.items()):
             # deliver runs here without --platform, so it targets iOS, and
             # --overwrite_screenshots would clear the locale's iOS sets first.
-            raise ValueError('Apple TV screenshots cannot be published yet; set "upload": "console" on the '
-                             "Apple TV target and upload them in App Store Connect")
+            raise ValueError(APPLE_TV_HINT)
         return ["deliver", "run", *store.key_args(), "--skip_binary_upload", "--skip_app_version_update",
                 "--force", "--submit_for_review", "false", "--run_precheck_before_submit", "false",
                 "--metadata_path", meta, "--skip_metadata", "--screenshots_path", str(folder / "screenshots"),
