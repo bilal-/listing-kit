@@ -2,6 +2,9 @@
 import re
 
 TEMPLATES = ("caption-top", "caption-bottom", "full-bleed", "band", "panel", "feature", "header")
+# Bundled templates by what they lay out: a framed capture, a brand panel, or a text graphic.
+CAPTURE_TEMPLATES = ("caption-top", "caption-bottom", "full-bleed", "band")
+GRAPHIC_TEMPLATES = ("feature", "header")
 
 
 def template_name(name):

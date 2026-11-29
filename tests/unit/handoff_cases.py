@@ -278,13 +278,11 @@ class HandoffTests(unittest.TestCase):
                  ("home_ipad-12-9", 2048, 2732, "iPad 12.9in"))
         for name, w, h, _ in cases:
             self.png("fastlane/screenshots/en-US/" + name + ".png", w, h)
-        self.png("fastlane/screenshots/appleTV/en-US/else_vision.png", 3840, 2160)
-        self.png("fastlane/screenshots/en-US/appleTV/plan_vision.png", 3840, 2160)
+        self.png("fastlane/screenshots/appleTV/en-US/else_tv.png", 3840, 2160)
         self.run_build()
         for name, _, _, label in cases:
             self.assertTrue(list((self.out / "apple/en-US").glob("*" + label + "/*" + name + ".png")), name)
-        self.assertTrue(list((self.out / "apple/en-US").glob("*Apple TV/*else_vision.png")))
-        self.assertTrue(list((self.out / "apple/en-US").glob("*Apple TV/*plan_vision.png")))
+        self.assertTrue(list((self.out / "apple/en-US").glob("*Apple TV/*else_tv.png")))
 
     def test_unmarked_shared_size_uses_apple_tv(self):
         self.png("fastlane/screenshots/en-US/home.png", 3840, 2160)

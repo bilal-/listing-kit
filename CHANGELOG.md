@@ -79,6 +79,20 @@ Notable changes to listing-kit. Versions follow the plugin manifest
 - The review hook scans staged inputs and blocks credential findings and incomplete scans. Fixture Git commands run with isolated configuration.
 - Compose checks ownership and content hashes before replacing files, recovers interrupted writes and moves unchanged stale outputs to the held directory.
 
+### Fixes before 0.6.0
+
+- Python 3.8 works again, as documented. Publish and the review page used 3.9-only calls. CI now runs the suite on Python 3.8.
+- Apple TV outputs are written to `screenshots/appleTV/<locale>/`, the folder fastlane deliver reads. Validate fails on `<locale>/appleTV/` and names the move. A 3840×2160 TV screenshot whose path contains "vision" is rejected, since deliver files it as Apple Vision Pro.
+- Publish refuses to send Apple TV screenshots. deliver would treat them as iOS screenshots and replace that locale's iOS sets. Upload them in App Store Connect for now.
+- `plan check` rejects a bundled template on the wrong kind of output, for example `panel` on a framed screenshot or `band` on a feature graphic.
+- Validate checks Play locales that have only console screenshots, including the per-type maximum, and the review page lists them without a plan.
+- A Play graphic named, for example, `images/Icon.png` fails validation with a rename hint. fastlane supply needs the exact name on case-sensitive systems.
+- Validate fails a case variant next to a Play graphic, such as `FeatureGraphic.jpg` beside `featureGraphic.png`, which handoff already rejected. Publish takes graphic names from the store rules, including overrides.
+- iMessage screenshots must be at an iPhone or iPad size that fastlane deliver accepts.
+- `setup` keeps the working key when a new key is refused.
+- `ci init --provider gitlab --force` replaces its own `.gitlab-ci.yml`. It writes the include file beside a pipeline it cannot read.
+- Status bar sanitizing quotes notification keys safely in the device shell.
+
 ## 0.5.0 (2026-10-07)
 
 - Apple upload slots are validated by exact size: a large-display iPhone

@@ -193,8 +193,7 @@ if legacy_view or apple_assets.has_apple_listing(root, rules, ios_locs, apple_tr
 
 # ---- Android (supply) ----
 A = play_tree["metadata"]
-play_locales = ([A / code for code in listing.play_asset_locales(play_tree, coverage["play"])]
-                if planned else listing.play_locales(A))
+play_locales = [A / code for code in listing.play_asset_locales(play_tree, coverage.get("play", {}))]
 if os.path.isdir(A) or play_locales:
     locs = []
     for ld in play_locales:
@@ -305,7 +304,8 @@ def render_status_bars(locale):
     strips = []
     for raw in apple_plan.get(locale, {}).get("rawCaptures", []):
         if os.path.isfile(os.path.join(root, raw)):
-            label = raw.removeprefix(".listing-kit/raw/")
+            prefix = ".listing-kit/raw/"
+            label = raw[len(prefix):] if raw.startswith(prefix) else raw
             strips.append(f'<figure><figcaption>{esc(label)}</figcaption><div class="strip">'
                           f'<img src="{esc(quote(raw))}" alt="{esc(label)} status bar" loading="lazy"></div></figure>')
     if not strips:

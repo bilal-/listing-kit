@@ -87,6 +87,10 @@ def apple_shots(root, locale, rules, requirements, deferred=(), tree=None, plann
     message_counts = Counter()
     base = rules["stores"]["apple"]["screenshots"]
     selected = []
+    shots_dir = (tree if tree is not None else listing.paths(Path(root))["apple"])["screenshots"]
+    for platform, directory in listing.misplaced_apple_dirs(shots_dir, locale, rules):
+        yield "FAIL", (f"screenshots/{locale}/{platform}/ is not read by fastlane deliver; "
+                       f"move its files to screenshots/{platform}/{locale}/")
     for shot in screenshots.active(root, "apple", locale, rules, deferred, tree=tree, suffixes=suffixes):
         if shot.manual and shot.error:
             yield "FAIL", shot.error
@@ -179,6 +183,9 @@ def play_shots(root, locale, rules, requirements, tree=None, expected=None, cove
             if promotion and promoted(promotion, w, h):
                 eligible += 1
         if coverage_only:
+            # No metadata rows for this locale, but supply still rejects an over-full type.
+            if count > slot["max"]:
+                yield "FAIL", f'{label}: {count} screenshots (Play max is {slot["max"]} per display class)'
             continue
         if expected is not None:
             count = valid[slot["id"]]
@@ -211,9 +218,20 @@ def play_graphic(directory, graphic, requirements):
         yield "FAIL", f"images/{stem}/ is not uploaded by fastlane supply; move the file to images/{stem}.png"
     paths = [p for p in listing.images(directory) if Path(p).stem == stem]
     if not paths:
+        # supply's glob is case-folded only on case-insensitive filesystems; Linux CI needs the exact name.
+        for other in listing.images(directory):
+            if Path(other).stem.casefold() == stem.casefold():
+                name = Path(other).name
+                yield "FAIL", (f"rename images/{name} to images/{stem}{Path(other).suffix.lower()}; "
+                               "fastlane supply matches this name exactly on case-sensitive systems")
+                return
         if level == "upcoming" and "from" not in graphic["required"] and not requirements.verbose:
             return
         yield from missing(level, reason, f"{label} MISSING: images/{stem}")
+    # A case variant beside the exact name is a second candidate for supply on
+    # case-insensitive systems, and handoff packages both.
+    paths += [p for p in listing.images(directory)
+              if paths and Path(p).stem != stem and Path(p).stem.casefold() == stem.casefold()]
     if len(paths) > 1:
         yield "FAIL", f'duplicate {stem} candidates: {", ".join(map(str, paths))}'
     for path, (w, h, depth, color), status, notes in inspected(paths):

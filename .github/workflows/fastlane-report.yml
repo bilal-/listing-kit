@@ -3,10 +3,13 @@ on:
   workflow_run:
     workflows: ['Fastlane contracts']
     types: [completed]
+    branches: [main]
 
 # Read only the artifact name. This privileged job never checks out or runs PR code.
 jobs:
   report:
+    # A pull request or a manual run on a branch can break the contract on purpose; report only main.
+    if: github.event.workflow_run.event != 'pull_request'
     permissions:
       actions: read
       issues: write

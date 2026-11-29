@@ -355,7 +355,8 @@ def apple_slot_for_size(data, w, h):
 
 def apple_slot_for_file(data, w, h, path="", suffixes=None):
     """The slot for a screenshot file, resolving shared sizes the way fastlane deliver does
-    (deliver/lib/deliver/app_screenshot.rb, 2.242.0):     3840x2160 uses the vision marker outside an appleTV directory.
+    (deliver/lib/deliver/app_screenshot.rb, 2.242.0): 3840x2160 is Vision Pro whenever the path contains
+    "vision", even under appleTV/.
     An explicit 12.9-inch suffix selects the legacy slot for shared iPad sizes.
     """
     found = apple_slots_for_size(data, w, h)
@@ -363,7 +364,7 @@ def apple_slot_for_file(data, w, h, path="", suffixes=None):
         return found[0] if found else None
     low = path.lower()
     ids = {s["id"]: s for s in found}
-    if "vision-pro" in ids and "vision" in low and "appletv" not in low.split("/")[:-1]:
+    if "vision-pro" in ids and "vision" in low:
         return ids["vision-pro"]
     if suffixes and "vision-pro" not in ids:
         stem = os.path.splitext(os.path.basename(low))[0]

@@ -138,6 +138,52 @@ class LivePull(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertNotIn("73917391", out)
 
+    def test_play_graphic_names_come_from_the_rules(self):
+        sys.path.insert(0, str(KIT / "scripts/fastlane"))
+        self.addCleanup(sys.path.pop, 0)
+        import lk_fastlane as lk
+
+        rules = lk.specs.load()
+        icon = next(g for g in rules["stores"]["play"]["graphics"] if g["file"] == "icon")
+        icon["file"] = "brandIcon"  # as an app's specs.override.json can set
+        images = self.app / "metadata/en-US/images"
+        images.mkdir(parents=True)
+        for name in ("brandIcon.png", "Icon.png", "featureGraphic.png", "notes.png"):
+            (images / name).write_bytes(b"png")
+        store = lk.Store("play", "example.play", self.app, {"fastlaneDir": self.app},
+                         rules, {}, {}, "", None, FIXTURE / "play.json")
+        found = lk.inventory(store, self.app / "metadata", self.app / "metadata")
+        # supply needs exact names on case-sensitive systems, so Icon.png is not staged.
+        self.assertEqual(sorted(found.graphics), ["metadata/en-US/images/brandIcon.png",
+                                                  "metadata/en-US/images/featureGraphic.png"])
+
+    def test_apple_tv_screenshots_are_not_sent_through_ios_deliver(self):
+        sys.path.insert(0, str(KIT / "scripts/fastlane"))
+        self.addCleanup(sys.path.pop, 0)
+        import lk_fastlane as lk
+
+        store = lk.Store("apple", "example.apple", self.app, {"fastlaneDir": self.app},
+                         lk.specs.load(), {}, {}, "", None, FIXTURE / "apple.json")
+        import struct, zlib
+
+        def png(name, w, h):
+            chunk = lambda kind, data: (struct.pack(">I", len(data)) + kind + data
+                                        + struct.pack(">I", zlib.crc32(kind + data)))
+            path = self.base / name
+            path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                             + chunk(b"IDAT", zlib.compress(b"\0" * (h * (3 * w + 1))))
+                             + chunk(b"IEND", b""))
+            return path
+
+        folder = self.base / "upload"
+        phone = {"screenshots/en-US/01_home_iphone-large.png": png("phone.png", 1320, 2868)}
+        tv = png("tv.png", 1920, 1080)
+        self.assertEqual(lk.upload_args(store, phone, folder)[:2], ["deliver", "run"])
+        # deliver runs without --platform (ios), and --overwrite_screenshots would clear the iOS sets.
+        for key in ("screenshots/appleTV/en-US/01_home_tv.png", "screenshots/en-US/tv.png"):
+            with self.assertRaisesRegex(ValueError, "Apple TV screenshots"):
+                lk.upload_args(store, dict(phone, **{key: tv}), folder)
+
     def test_pinned_download_uses_read_only_describe(self):
         sys.path.insert(0, str(KIT / "scripts/fastlane"))
         self.addCleanup(sys.path.pop, 0)

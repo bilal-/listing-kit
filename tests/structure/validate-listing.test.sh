@@ -249,6 +249,74 @@ assert_eq 0 "$RC"
 assert_contains "$OUT" "Feature graphic 1024x500"
 remove_fixture "$T"
 
+it "a Play locale with only console screenshots still has its images checked"
+play_only; png "$T/store-assets/play/fr-FR/screenshots/phone/a.png" 1080 1920 8 6
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "must be 24-bit no-alpha"
+remove_fixture "$T"
+
+it "a Play locale with only console screenshots still enforces the per-type maximum"
+play_only
+for i in 1 2 3 4 5 6 7 8 9; do png "$T/store-assets/play/fr-FR/screenshots/phone/$i.png" 1080 1920 8 2; done
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "9 screenshots (Play max is 8"
+remove_fixture "$T"
+
+it "Apple TV screenshots under <locale>/appleTV/ fail with the folder deliver reads"
+apple_only; png "$T/fastlane/screenshots/en-US/appleTV/01_home_tv.png" 1920 1080 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "move its files to screenshots/appleTV/en-US/"
+remove_fixture "$T"
+
+it "an Apple TV screenshot whose path says vision fails with a rename hint"
+apple_only; png "$T/fastlane/screenshots/appleTV/en-US/01_television_tv.png" 3840 2160 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "rename this Apple TV screenshot"
+remove_fixture "$T"
+
+it "deferring Vision Pro does not hide a vision-named Apple TV screenshot"
+apple_only; png "$T/fastlane/screenshots/appleTV/en-US/television.png" 3840 2160 8 2
+mkdir -p "$T/.listing-kit"
+printf '%s\n' '{"apple":{"en-US":{"deferredScreenshots":{"Apple Vision Pro":"later"}}}}' > "$T/.listing-kit/asset-plan.json"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "rename this Apple TV screenshot"
+remove_fixture "$T"
+
+it "an iMessage screenshot at a non-iPhone/iPad size fails"
+apple_only; png "$T/fastlane/screenshots/iMessage/en-US/01_tv.png" 1920 1080 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "01_tv.png: 1920x1080 is not an App Store screenshot size for this folder"
+remove_fixture "$T"
+
+it "deferring Apple TV does not hide a wrong-size iMessage screenshot"
+apple_only; png "$T/fastlane/screenshots/iMessage/en-US/01_tv.png" 1920 1080 8 2
+mkdir -p "$T/.listing-kit"
+printf '%s\n' '{"apple":{"en-US":{"deferredScreenshots":{"Apple TV":"later"}}}}' > "$T/.listing-kit/asset-plan.json"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "01_tv.png: 1920x1080 is not an App Store screenshot size for this folder"
+remove_fixture "$T"
+
+it "a Play graphic whose name differs only in case fails with a rename hint"
+play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "rename images/Icon.png to images/icon.png"
+remove_fixture "$T"
+
+it "a case variant beside a Play graphic fails as a duplicate, as handoff does"
+play_only; png "$T/$IMG/FeatureGraphic.jpg" 1024 500 8 2
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "duplicate featureGraphic candidates"
+remove_fixture "$T"
+
 it "a missing Play icon fails (it's required)"
 play_only; rm "$T/$IMG/icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?

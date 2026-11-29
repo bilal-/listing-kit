@@ -657,7 +657,7 @@ class _Checker:
                 elif required == "upcoming" and slot["required"].get("condition") in facts:
                     self.warn("targets", f"{slot['id']}: {why}")
 
-    def render_fields(self, item, path, loc, style, rule, has_capture=False):
+    def render_fields(self, item, path, loc, style, rule, has_capture=False, graphic=False):
         primary = next(iter(self.locales))
         missing = []
         def copy(obj, prefix):
@@ -680,6 +680,16 @@ class _Checker:
                 copy(row, f"{path}.panel.rows[{i}]") for i, row in enumerate(panel["rows"])])
         if style.get("template") is not None:
             self.template(style["template"], path + ".template")
+            # Compose gives a panel its own template, and raw screenshots and the icon use none.
+            name = style["template"]
+            if graphic and rule["id"] != "icon":
+                expected = template_values.GRAPHIC_TEMPLATES
+            elif not graphic and "panel" not in item and style["mode"] != "raw":
+                expected = template_values.CAPTURE_TEMPLATES
+            else:
+                expected = template_values.TEMPLATES
+            if name in template_values.TEMPLATES and name not in expected:
+                self.error(path + ".template", f"{name} cannot lay out this output (use {', '.join(expected)})")
             template = self.checked_templates.get(style["template"])
             if template and "/raw.png" in template.virtual and not has_capture:
                 if "panel" in item or (style["mode"] != "raw" and rule["id"] != "icon"):
@@ -709,8 +719,11 @@ class _Checker:
                 folder = tree["storeAssets"] / code / "screenshots" / slot["id"]
             elif store == "play":
                 folder = tree["screenshots"] / code / "images" / slot["folder"]
+            elif slot.get("folder"):
+                # deliver expands appleTV/<locale>/ at the top level; it never reads <locale>/appleTV/.
+                folder = tree["screenshots"] / slot["folder"] / code
             else:
-                folder = tree["screenshots"] / code / slot.get("folder", "")
+                folder = tree["screenshots"] / code
             output = (folder / _filename(index, t, s, slot)).as_posix()
             if store == "apple" and upload == "fastlane":
                 relative = str(Path(output).relative_to(tree["screenshots"]))
@@ -775,7 +788,7 @@ class _Checker:
                                store=store, storeCode=code, localeId=loc, rawPath=None, flowPath=None, draft=graphic.get("draft", False),
                                outputPath=(folder / (rule["file"] + ".png")).as_posix(), upload=rule["upload"],
                                **{"from": self.resolved(graphic.get("from"))},
-                               **self.render_fields(graphic, f"graphics.{store}.{name}", loc, style, rule))
+                               **self.render_fields(graphic, f"graphics.{store}.{name}", loc, style, rule, graphic=True))
 
     def flat_play_artwork(self, data, metadata):
         """Report store-ready graphics placed directly in a supply metadata root."""

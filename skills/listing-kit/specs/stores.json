@@ -607,7 +607,7 @@
       "orientation": "fixed",
       "suffix": "tv",
       "folder": "appleTV",
-      "note": "deliver reads these from an appleTV/ subfolder. 3840x2160 is Apple TV unless the file path contains 'vision' (deliver's own rule)."
+      "note": "deliver reads these from screenshots/appleTV/<locale>/. 3840x2160 is Apple TV unless the file path contains 'vision', even under appleTV/ (deliver's own rule). Publish does not send these yet; upload them in App Store Connect."
      },
      {
       "id": "vision-pro",

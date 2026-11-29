@@ -52,6 +52,11 @@ it "GitLab writes a standalone pipeline then an include beside existing CI"
 gitlab=.gitlab-ci.yml
 "$cli" ci init --kit-ref "$kit_ref" --provider gitlab >/dev/null; assert_eq 0 "$?"; assert_file "$gitlab"
 assert_contains "$(cat "$gitlab")" 'fastlane/**'
+out="$("$cli" ci init --kit-ref v9.9.9 --provider gitlab --force 2>&1)"
+assert_eq 0 "$?"
+assert_contains "$(cat "$gitlab")" 'v9.9.9'
+assert_not_contains "$out" 'include:'
+[ ! -e listing-kit.gitlab-ci.yml ] && pass || fail "--force wrote an include beside its own pipeline"
 echo 'user pipeline' > "$gitlab"
 include=listing-kit.gitlab-ci.yml
 out="$("$cli" ci init --kit-ref "$kit_ref" --provider gitlab --app-root 'apps/my app' 2>&1)"
@@ -67,6 +72,13 @@ assert_eq existing "$(cat "$include")"
 cp "$area/generated-include.yml" "$include"
 "$cli" ci init --kit-ref "$kit_ref" --provider gitlab --force --app-root 'apps/my app' >/dev/null
 assert_eq 0 "$?"; assert_eq 'user pipeline' "$(cat "$gitlab")"
+
+it "an unreadable .gitlab-ci.yml is treated as the user's pipeline"
+chmod 000 "$gitlab"
+out="$("$cli" ci init --kit-ref "$kit_ref" --provider gitlab --force --app-root 'apps/my app' 2>&1)"
+rc=$?; chmod 644 "$gitlab"
+assert_eq 0 "$rc"; assert_not_contains "$out" Traceback
+assert_eq 'user pipeline' "$(cat "$gitlab")"
 
 it "YAML shape, job gates, secrets and artifacts match both providers"
 python3 - "$github" "$include" <<'PY'

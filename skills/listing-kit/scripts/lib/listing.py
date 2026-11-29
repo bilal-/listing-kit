@@ -94,10 +94,18 @@ def screenshot_folders(rules):
 
 
 def apple_screenshot_dirs(base, locale, rules):
+    """The folders deliver reads for a locale: <locale>/ and <platform>/<locale>/."""
     yield "", os.path.join(base, locale)
     for platform in screenshot_folders(rules):
         yield platform, os.path.join(base, platform, locale)
-        yield platform, os.path.join(base, locale, platform)
+
+
+def misplaced_apple_dirs(base, locale, rules):
+    """<locale>/<platform>/ folders with images; deliver never reads them."""
+    for platform in screenshot_folders(rules):
+        directory = os.path.join(base, locale, platform)
+        if images(directory):
+            yield platform, directory
 
 
 def apple_locales(tree, rules, files_only=False):
@@ -113,7 +121,8 @@ def apple_locales(tree, rules, files_only=False):
     for platform in folders:
         candidates.update(_subdirs(os.path.join(shots, platform)))
     names.update(n for n in candidates if n in known or
-                 any(images(directory) for _, directory in apple_screenshot_dirs(shots, n, rules)))
+                 any(images(directory) for _, directory in apple_screenshot_dirs(shots, n, rules))
+                 or any(misplaced_apple_dirs(shots, n, rules)))  # so validate can report the move
     return [os.path.join(meta, n) for n in sorted(names)]
 
 

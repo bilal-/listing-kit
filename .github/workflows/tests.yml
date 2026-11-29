@@ -5,9 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    name: test (${{ matrix.os }}, ${{ matrix.mode }})
+    name: test (${{ matrix.os }}, ${{ matrix.mode }}${{ matrix.python && format(', python {0}', matrix.python) || '' }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -20,19 +23,32 @@ jobs:
           # Ubuntu 24.04 still packages ImageMagick 6, which this job tests against.
           - os: ubuntu-24.04
             mode: browserless
+            im6: true
+          # The oldest Python the README supports.
+          - os: ubuntu-24.04
+            mode: render
+            python: '3.8'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Show bash version
-        run: bash --version | head -1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: matrix.python
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Show bash and Python versions
+        run: |
+          bash --version | head -1
+          python3 --version
       - name: Install ImageMagick 6 for decoder compatibility tests
-        if: matrix.os == 'ubuntu-24.04'
+        if: matrix.im6
         run: |
           if ! command -v convert-im6.q16 >/dev/null 2>&1 || ! command -v identify-im6.q16 >/dev/null 2>&1; then
             sudo apt-get update && sudo apt-get install -y imagemagick-6.q16
           fi
           echo 'LK_TEST_IM6=1' >> "$GITHUB_ENV"
       - name: Install ImageMagick
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux' && !matrix.im6
         run: |
           if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
             sudo apt-get update && sudo apt-get install -y imagemagick

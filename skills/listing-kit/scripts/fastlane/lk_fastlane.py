@@ -43,6 +43,8 @@ APPLE_TEXT_WRITER = str(SCRIPTS / "fastlane/apple_text_upload.rb")
 APPLE_LOCALIZED_TEXT = {"name", "subtitle", "description", "keywords", "promotional_text",
                         "release_notes", "support_url", "marketing_url", "privacy_url"}
 APPLE_CONSOLE_HINT = "Change unsupported Apple metadata in App Store Connect."
+APPLE_TV_HINT = ('Apple TV screenshots cannot be published yet; set "upload": "console" on the '
+                 "Apple TV target and upload them in App Store Connect")
 PUBLISH_ENABLED = {"apple": False, "play": False}
 CREDENTIAL = {
     "apple": ("appleApiKeyPath", "APP_STORE_CONNECT_API_KEY_PATH", "App Store Connect API key JSON"),
@@ -271,8 +273,12 @@ def run_child(command, *, upload=False, wait_for_overwrite=False, check=False, l
     # This CLI is single-threaded. Restore the original mask in the forked
     # child before exec. Keep the parent masked through reaping and cleanup.
     with block_child_signals() as previous, clean_spaceship_logs(log_dirs) as pids:
-        with subprocess.Popen(command, start_new_session=True, umask=0o077,
-                              preexec_fn=lambda: signal.pthread_sigmask(signal.SIG_SETMASK, previous),
+        def prepare_child():
+            # Popen(umask=) needs Python 3.9; set it here to keep 3.8 support.
+            os.umask(0o077)
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+        with subprocess.Popen(command, start_new_session=True, preexec_fn=prepare_child,
                               **options) as child:
             pids.add(str(child.pid))
             stdout, stderr = communicate(child, timeout, HANDLED_SIGNALS - previous, wait_for_overwrite)
@@ -629,6 +635,7 @@ def inventory(store, meta, shots, downloaded=False):
                 if re.fullmatch(r"(?:[0-9]+|default)\.txt", path.name) and path.is_file():
                     result.text["metadata/" + path.relative_to(meta).as_posix()] = safe(meta, path)
     folders = {s.get("folder") for s in specs.slots(store.rules, "play")}
+    graphic_stems = {g["file"] for g in store.rules["stores"]["play"]["graphics"]}
     for path in sorted(shots.rglob("*")) if shots.is_dir() else []:
         if path.suffix.lower() not in IMAGE or not path.is_file() or path.name.startswith("."):
             continue
@@ -642,7 +649,7 @@ def inventory(store, meta, shots, downloaded=False):
             key = "metadata/" + rel.as_posix()
             if len(parts) == 4 and parts[2] in folders:
                 result.shots[key] = safe(shots, path)
-            elif len(parts) == 3 and path.stem in ("featureGraphic", "icon", "tvBanner"):
+            elif len(parts) == 3 and path.stem in graphic_stems:
                 result.graphics[key] = safe(shots, path)
     return result
 
@@ -1068,7 +1075,9 @@ def summary(store, local, remote, state, pending=()):
         source = local_manifest.get(key, [])
         observed = live_manifest.get(key, [])
         prior = state["galleries"].get(key)
-        if source and prior is None:
+        if source and prior is None and group[1:] == ("APP_APPLE_TV",):
+            print(store.name, group[0], "Apple TV screenshots: upload them in App Store Connect")
+        elif source and prior is None:
             print(store.name, *group, "never published from this repo; select with --screenshots",
                   ":".join((store.name, *group)))
         if group[0] in pending_locales or "*" in pending_locales:
@@ -1097,6 +1106,8 @@ def summary(store, local, remote, state, pending=()):
             raise ValueError("Apple replacement could erase an unrestorable slot; use the hand-upload folder")
         for group, members in ours.items():
             if group[0] in locales:
+                if group[1] == "APP_APPLE_TV":
+                    raise ValueError(APPLE_TV_HINT)  # restoring it would go through iOS deliver
                 if "/".join(group) not in state["galleries"] and group not in explicit:
                     raise ValueError("Restoring this Apple locale requires --screenshots %s:%s" %
                                      (store.name, ":".join(group)))
@@ -1143,6 +1154,11 @@ def upload_args(store, send, folder, apple_version=None):
             return [APPLE_TEXT_WRITER, "write", store.app, str(store.key), meta, str(folder / "apple-target.json")]
         if not has_shots or any(not k.startswith("screenshots/") for k in send):
             raise ValueError(APPLE_CONSOLE_HINT)
+        if any(k.startswith("screenshots/appleTV/") or deliver_display(p, k) == "APP_APPLE_TV"
+               for k, p in send.items()):
+            # deliver runs here without --platform, so it targets iOS, and
+            # --overwrite_screenshots would clear the locale's iOS sets first.
+            raise ValueError(APPLE_TV_HINT)
         return ["deliver", "run", *store.key_args(), "--skip_binary_upload", "--skip_app_version_update",
                 "--force", "--submit_for_review", "false", "--run_precheck_before_submit", "false",
                 "--metadata_path", meta, "--skip_metadata", "--screenshots_path", str(folder / "screenshots"),
@@ -1654,8 +1670,9 @@ def main(argv):
             for store in stores:
                 dest = scratch / store.name
                 if args.command == "setup":
-                    configure(store, args, config)
+                    # Save a new key only once it has reached the selected app.
                     download(store, dest)
+                    configure(store, args, config)
                     print("Read-only access confirmed for", store.name, store.app)
                 else:
                     remote = download(store, dest)

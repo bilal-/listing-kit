@@ -199,8 +199,39 @@ class FormatTwo(unittest.TestCase):
 
     def test_tv_vision_filename(self):
         classify = lambda p: specs.apple_slot_for_file(self.rules, 3840, 2160, p)["id"]
-        self.assertEqual(classify("en-US/appleTV/01_television_tv.png"), "apple-tv")
+        # deliver 2.242 checks only path_lower.include?("vision"), even under appleTV/.
+        self.assertEqual(classify("appleTV/en-US/01_television_tv.png"), "vision-pro")
+        self.assertEqual(classify("appleTV/en-US/01_home_tv.png"), "apple-tv")
         self.assertEqual(classify("en-US/01_vision.png"), "vision-pro")
+
+    def test_tv_screen_named_like_vision_is_rejected(self):
+        self.target.update(id="tv", store="apple", slot="apple-tv", size=[3840, 2160])
+        self.data["screens"][0]["id"] = "television"
+        self.assertIn(("ERROR", "tv/television", "Apple upload path selects vision-pro instead of apple-tv"),
+                      self.check())
+
+    def test_apple_tv_outputs_use_the_folder_deliver_reads(self):
+        # deliver expands screenshots/appleTV/<locale>/ and never reads <locale>/appleTV/.
+        self.target.update(id="tv", store="apple", slot="apple-tv", size=[1920, 1080])
+        self.assertEqual(self.check(), [])
+        paths = [row["outputPath"] for row in self.manifest()["outputs"]]
+        self.assertEqual(paths, ["fastlane/screenshots/appleTV/en-US/01_one_tv.png",
+                                 "fastlane/screenshots/appleTV/en-US/02_two_tv.png"])
+
+    def test_bundled_template_must_fit_the_output(self):
+        # feature, header and panel have no capture; compose rendered a blank screenshot.
+        self.data["style"] = {"mode": "framed", "template": "header"}
+        self.assertIn(("ERROR", "screens[0].template",
+                       "header cannot lay out this output (use caption-top, caption-bottom, full-bleed, band)"),
+                      self.check())
+        self.data["style"]["mode"] = "raw"
+        self.assertEqual(self.check(), [])
+        self.data["style"] = {"mode": "framed", "template": "band"}
+        self.data["graphics"] = {"play": {"featureGraphic": {"headline": {"en-US": "Hi"}, "template": "caption-top"}}}
+        self.assertIn(("ERROR", "graphics.play.featureGraphic.template",
+                       "caption-top cannot lay out this output (use feature, header)"), self.check())
+        self.data["graphics"]["play"]["featureGraphic"]["template"] = "header"
+        self.assertFalse([p for p in self.check() if p[0] == "ERROR"])
 
     def test_explicit_root_unknown_unless_and_fonts(self):
         with self.assertRaises(TypeError):
@@ -482,9 +513,9 @@ class FormatTwo(unittest.TestCase):
         self.assertEqual(m["app"]["apple"], "new.ios")
         self.assertEqual(m["captures"][0], dict(jobs[0], **target["capture"], flowPath="../../alt.yaml",
                                                  demoEntry=self.flow))
-        self.data["style"] = dict(mode="framed", template="feature", fit="contain", palette={"ink": "#000000"}, bezel={"color": "#c0c0c0"},
+        self.data["style"] = dict(mode="framed", template="band", fit="contain", palette={"ink": "#000000"}, bezel={"color": "#c0c0c0"},
                                   logo="repo:mark.png", fonts={"default": {"headline": ["bundled:Inter"], "detail": ["base.ttf"]}})
-        target["style"] = dict(template="panel", fit="cover", palette={"detail": "#808080"})
+        target["style"] = dict(template="full-bleed", fit="cover", palette={"detail": "#808080"})
         screen["style"] = dict(template="caption-top", bezel={"bleed": True}, fonts={"zh": {"detail": ["repo:zh.ttf"]}})
         screen.update(detail={"zh": "詳"}, altText={"en-US": ""})
         self.data["screens"].append(dict(id="panel", panel=dict(headline={"en-US": "End"}, rows=[
