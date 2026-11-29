@@ -133,10 +133,12 @@ def collect(root, as_of, ios_sdk, verbose=False, coverage_view=None):
                                               entry.get("screenshots", {}) if modern else None)
             for graphic in rules["stores"]["play"]["graphics"]:
                 yield from rules_check.play_graphic(directory, graphic, req)
-    # A planned Play locale can be absent from the metadata tree altogether.
+    # A planned Play locale, or one with only console screenshots, can be absent from the
+    # metadata tree. Review and handoff still ship its images, so check each one.
     existing = {p.name for p in play_locales}
-    for code, entry in coverage.get("play", {}).items():
+    for code in listing.play_asset_locales(play_tree, coverage.get("play", {})):
         if code not in existing:
+            entry = coverage.get("play", {}).get(code, {})
             yield from rules_check.play_shots(root, code, rules, req, play_tree,
                                               entry.get("screenshots", {}), coverage_only=True)
     if not (apple or play) or not has_listing_files(apple_tree, play_tree, rules, play_locales):

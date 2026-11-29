@@ -249,6 +249,13 @@ assert_eq 0 "$RC"
 assert_contains "$OUT" "Feature graphic 1024x500"
 remove_fixture "$T"
 
+it "a Play locale with only console screenshots still has its images checked"
+play_only; png "$T/store-assets/play/fr-FR/screenshots/phone/a.png" 1080 1920 8 6
+OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
+assert_eq 1 "$RC"
+assert_contains "$OUT" "must be 24-bit no-alpha"
+remove_fixture "$T"
+
 it "Play graphic names match without case, like fastlane supply's glob"
 play_only; mv "$T/$IMG/icon.png" "$T/$IMG/icon.tmp"; mv "$T/$IMG/icon.tmp" "$T/$IMG/Icon.png"
 OUT="$(bash "$SUT" "$T" 2>&1)"; RC=$?
