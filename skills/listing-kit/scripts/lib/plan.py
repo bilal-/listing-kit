@@ -709,8 +709,11 @@ class _Checker:
                 folder = tree["storeAssets"] / code / "screenshots" / slot["id"]
             elif store == "play":
                 folder = tree["screenshots"] / code / "images" / slot["folder"]
+            elif slot.get("folder"):
+                # deliver expands appleTV/<locale>/ at the top level; it never reads <locale>/appleTV/.
+                folder = tree["screenshots"] / slot["folder"] / code
             else:
-                folder = tree["screenshots"] / code / slot.get("folder", "")
+                folder = tree["screenshots"] / code
             output = (folder / _filename(index, t, s, slot)).as_posix()
             if store == "apple" and upload == "fastlane":
                 relative = str(Path(output).relative_to(tree["screenshots"]))

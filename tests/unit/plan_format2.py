@@ -202,6 +202,14 @@ class FormatTwo(unittest.TestCase):
         self.assertEqual(classify("en-US/appleTV/01_television_tv.png"), "apple-tv")
         self.assertEqual(classify("en-US/01_vision.png"), "vision-pro")
 
+    def test_apple_tv_outputs_use_the_folder_deliver_reads(self):
+        # deliver expands screenshots/appleTV/<locale>/ and never reads <locale>/appleTV/.
+        self.target.update(id="tv", store="apple", slot="apple-tv", size=[1920, 1080])
+        self.assertEqual(self.check(), [])
+        paths = [row["outputPath"] for row in self.manifest()["outputs"]]
+        self.assertEqual(paths, ["fastlane/screenshots/appleTV/en-US/01_one_tv.png",
+                                 "fastlane/screenshots/appleTV/en-US/02_two_tv.png"])
+
     def test_explicit_root_unknown_unless_and_fonts(self):
         with self.assertRaises(TypeError):
             plan.check(self.data, self.rules)
