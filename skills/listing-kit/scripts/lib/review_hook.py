@@ -26,7 +26,7 @@ DISCOVERY_DIRS = (b"fastlane", b"ios/fastlane", b"android/fastlane")
 # Files that can change platform detection, beside the listing directories.
 # The review hook, its shell prefilter and the ci init path filters all use these.
 ROOT_INPUTS = (b"app.json", b"app.config.*")  # directly in the app root
-NATIVE_INPUTS = (b"*.pbxproj", b"Info.plist", b"AndroidManifest.xml", b"build.gradle", b"build.gradle.kts",
+NATIVE_INPUTS = (b"*.pbxproj", b"*Info.plist", b"AndroidManifest.xml", b"build.gradle", b"build.gradle.kts",
                  b"gradle/libs.versions.toml")  # in any app folder outside SKIP
 SKIP = {".git", ".gradle", "build", "DerivedData", "node_modules", "Pods", ".expo",
         ".dart_tool", "dist", "vendor", "Carthage", ".build", ".swiftpm", "out", ".cxx"}

@@ -134,7 +134,7 @@ from pathlib import Path
 import sys
 for path, suffix in zip(sys.argv[1:], ("/**", "/**/*")):
     doc = Path(path).read_text()
-    for pattern in ("app.json", "app.config.*", "**/*.pbxproj", "**/Info.plist", "**/AndroidManifest.xml",
+    for pattern in ("app.json", "app.config.*", "**/*.pbxproj", "**/*Info.plist", "**/AndroidManifest.xml",
                     "**/build.gradle", "**/build.gradle.kts", "**/gradle/libs.versions.toml",
                     "ios/fastlane" + suffix, "android/fastlane" + suffix):
         assert "'apps/my app/" + pattern + "'" in doc, (path, pattern)

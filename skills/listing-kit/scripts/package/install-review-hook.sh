@@ -349,18 +349,20 @@ names = lambda items: [item.decode() for item in items]
 literal = [p for p in names(ROOT_INPUTS) if "*" not in p]
 trees = [p for d in names(DISCOVERY_DIRS) for p in (d, d + "/*")] + ["store-assets/*", ".listing-kit/*"]
 print("        " + "|".join(trees + literal) + ") found=0 ;;")
-for pattern in names(ROOT_INPUTS):
-    if "*" in pattern:
-        print("        " + pattern + ') case "$rel" in */*) ;; *) found=0 ;; esac ;;')
+# Native files come before the root-only wildcards: a case arm stops at the first
+# match, so app.config.*/x.pbxproj must reach the native check.
 native = [q for p in names(NATIVE_INPUTS) for q in ((p,) if p.startswith("*") else (p, "*/" + p))]
 print("        " + "|".join(native) + ")")
 print('          case "/$rel/" in')
 patterns = ["*/" + name + "/*" for name in sorted(SKIP)] + ["*" + ext + "/*" for ext in SKIP_SUFFIXES]
 print("            " + "|".join(patterns) + ") ;;")
+print("            *) found=0 ;;")
+print("          esac ;;")
+for pattern in names(ROOT_INPUTS):
+    if "*" in pattern:
+        print("        " + pattern + ') case "$rel" in */*) ;; *) found=0 ;; esac ;;')
 PYSKIP
   cat <<'RUN'
-            *) found=0 ;;
-          esac ;;
       esac
     done
   done
