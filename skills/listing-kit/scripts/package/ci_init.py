@@ -47,7 +47,8 @@ def main():
         path = repo / ".github/workflows/listing.yml"
     else:
         path = repo / ".gitlab-ci.yml"
-        if os.path.lexists(path):
+        # Replace a pipeline this command wrote; put the jobs beside anyone else's.
+        if os.path.lexists(path) and not generated(path):
             include = True
             path = repo / "listing-kit.gitlab-ci.yml"
     if path.parent != path.parent.resolve():
@@ -71,9 +72,7 @@ def main():
     content = MARKER + "\n" + content
     overwrite = False
     if os.path.lexists(path):
-        if not path.is_symlink() and path.is_file():
-            with path.open("rb") as stream:
-                overwrite = stream.readline(256).rstrip(b"\r\n") == MARKER.encode()
+        overwrite = generated(path)
         if not overwrite:
             parser.exit(1, f"Refusing to replace {path}: expected a regular file with the listing-kit marker\n")
         if not args.force:
@@ -82,6 +81,14 @@ def main():
     print(f"Wrote {path}")
     if include:
         print("include: [{local: 'listing-kit.gitlab-ci.yml'}]")
+
+
+def generated(path):
+    """A regular file whose first line is the marker this command writes."""
+    if path.is_symlink() or not path.is_file():
+        return False
+    with path.open("rb") as stream:
+        return stream.readline(256).rstrip(b"\r\n") == MARKER.encode()
 
 
 if __name__ == "__main__":

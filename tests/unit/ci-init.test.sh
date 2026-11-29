@@ -52,6 +52,11 @@ it "GitLab writes a standalone pipeline then an include beside existing CI"
 gitlab=.gitlab-ci.yml
 "$cli" ci init --kit-ref "$kit_ref" --provider gitlab >/dev/null; assert_eq 0 "$?"; assert_file "$gitlab"
 assert_contains "$(cat "$gitlab")" 'fastlane/**'
+out="$("$cli" ci init --kit-ref v9.9.9 --provider gitlab --force 2>&1)"
+assert_eq 0 "$?"
+assert_contains "$(cat "$gitlab")" 'v9.9.9'
+assert_not_contains "$out" 'include:'
+[ ! -e listing-kit.gitlab-ci.yml ] && pass || fail "--force wrote an include beside its own pipeline"
 echo 'user pipeline' > "$gitlab"
 include=listing-kit.gitlab-ci.yml
 out="$("$cli" ci init --kit-ref "$kit_ref" --provider gitlab --app-root 'apps/my app' 2>&1)"
