@@ -87,6 +87,8 @@ Notable changes to listing-kit. Versions follow the plugin manifest
 - `plan check` rejects a bundled template on the wrong kind of output, for example `panel` on a framed screenshot or `band` on a feature graphic.
 - Validate checks Play locales that have only console screenshots, including the per-type maximum, and the review page lists them without a plan.
 - A Play graphic named, for example, `images/Icon.png` fails validation with a rename hint. fastlane supply needs the exact name on case-sensitive systems.
+- Validate fails a case variant next to a Play graphic, such as `FeatureGraphic.jpg` beside `featureGraphic.png`, which handoff already rejected. Publish takes graphic names from the store rules, including overrides.
+- iMessage screenshots must be at an iPhone or iPad size that fastlane deliver accepts.
 - `setup` keeps the working key when a new key is refused.
 - `ci init --provider gitlab --force` replaces its own `.gitlab-ci.yml`. It writes the include file beside a pipeline it cannot read.
 - Status bar sanitizing quotes notification keys safely in the device shell.
