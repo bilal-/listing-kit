@@ -16,7 +16,7 @@ Notable changes to listing-kit. Versions follow the plugin manifest
 
 ### Rules and validation
 
-- iPad 11" screenshots at 1512×2316 (portrait or landscape) fail on the fastlane route, because fastlane deliver cannot classify that size. They pass on the console route.
+- iPad 11" screenshots at 1512×2316 (portrait or landscape) fail on the fastlane route, because fastlane deliver cannot classify that size. `plan check` reports it and says to set `"upload": "console"` on the target. They pass on the console route.
 - A malformed `.listing-kit/listing.json` still produces a review page. Review and validate check the default layout and show the error, instead of stopping.
 - Detect recognizes legacy WatchKit 2 app targets as watch apps.
 - `detect`, `validate` and the review hook use one rule to decide which files count as listing content.
@@ -33,7 +33,7 @@ Notable changes to listing-kit. Versions follow the plugin manifest
 
 ### Command and CI
 
-- `ci init` workflows also run when `app.json`, `Info.plist`, `AndroidManifest.xml`, Gradle files or the fastlane directories change.
+- `ci init` workflows and the review hook also run when `app.json`, an Xcode project, an `Info.plist` file (including names such as `App-Info.plist`), `AndroidManifest.xml`, Gradle files or the fastlane directories change.
 - Removed the unused `visual-diff.sh` and `grant-permissions.sh` scripts, the `normalize-screenshot.sh --play` mode, and the `play-crop` command in `specs.py`.
 - CI checks that every shipped shell script parses under macOS Bash 3.2, and the docs test now covers every skill reference page.
 
