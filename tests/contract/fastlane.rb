@@ -1,4 +1,5 @@
 # Run only by the fastlane gem matrix in CI. No store credentials or network client.
+require "fileutils"
 require "json"
 require "open3"
 require "pathname"
@@ -67,6 +68,15 @@ actual = loaded.map do |shot|
 end
 expected = cases.fetch("apple").to_a
 abort "Deliver loader mismatch: #{actual.inspect}, expected #{expected.inspect}" unless actual.sort == expected.sort
+
+Dir.mktmpdir("listing-kit-ipad") do |scratch|
+  cases.fetch("ipad").each do |name, expected_display|
+    path = File.join(scratch, name)
+    FileUtils.cp(File.join(__dir__, "ipad-2048x2732.png"), path)
+    actual_display = Deliver::AppScreenshot.calculate_display_type(path)
+    abort "#{name}: deliver #{actual_display}, listing-kit #{expected_display}" unless actual_display == expected_display
+  end
+end
 
 # UNVERIFIED until the pinned CI job runs: Supply's private Ruby method signatures
 # and the AppScreenshot reader above. A change fails this test before any login.
