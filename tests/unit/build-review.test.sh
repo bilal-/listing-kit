@@ -113,6 +113,14 @@ assert_contains "$PAGE" "Feature graphic 1024×500"
 assert_contains "$PAGE" "images/icon.png"
 remove_fixture "$T"
 
+it "lists a Play locale with only console screenshots when there is no plan"
+new_tempdir T; cp -R "$APP/fastlane" "$T/"
+mkdir -p "$T/store-assets/play/fr-FR/screenshots/phone"
+cp "$T/fastlane/metadata/android/en-US/images/phoneScreenshots/"$(ls "$T/fastlane/metadata/android/en-US/images/phoneScreenshots" | head -1) "$T/store-assets/play/fr-FR/screenshots/phone/a.png"
+bash "$SUT" "$T" >/dev/null 2>&1
+assert_contains "$(cat "$T/listing-review.html")" 'id="Android-fr-FR"'
+remove_fixture "$T"
+
 it "malformed URL hosts and ports fail validation without crashing the review"
 for url in 'https://[::1' 'https://example.test:abc/help' 'https://example.test:70000/help'; do
   new_tempdir T; cp -R "$APP/fastlane" "$T/"; cp "$APP/app.json" "$T/"
