@@ -8,6 +8,8 @@ CLI:  specs.py verified [<app-root>]            -> the date the rules were check
       specs.py graphic-size <store> <id> [<app-root>]       -> WIDTHxHEIGHT
       specs.py slot <store> <width> <height> [<app-root>]   -> slot id, or "-"
       specs.py slots <store> [<app-root>]       -> id<TAB>label<TAB>lifecycle per slot
+      specs.py doctor                           -> exit 0 when the bundled rules load
+      specs.py feature-graphic <app-root>       -> Play feature graphic size (fixture generator)
 """
 import datetime
 from fractions import Fraction

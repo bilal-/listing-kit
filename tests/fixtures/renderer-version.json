@@ -15,7 +15,7 @@
     "scripts/compose/fontcheck.py": "e2d63aa0b51055f8a4753dc35377155e48b35e5574f355447e5e1def2394d2ad",
     "scripts/compose/pixels.py": "f02108aac92f30d3b10ed91914e9c983d84fdce2e043f97e6fd646714c4e2eb3",
     "scripts/compose/render.py": "c8331c9daf221ab17f57f2a9fe623df61b2c55ad62d73c13ddbbbb92011d31bc",
-    "scripts/lib/imginfo.py:_inspect": "8b50a4b96e1a7786594d3f6e7ae1631b2bee7c8463026e4f1f928cba54b03e78",
+    "scripts/lib/imginfo.py:_inspect": "57076656b36d2513bda6a0b28e4c564b3b85f5057fd687bbe59c9bdd5b0afe27",
     "scripts/lib/imginfo.py:_png": "fe05dc2afb0032abef6bcdf9e4f21efaba69791b7f38232c45eef7a45526e674",
     "scripts/lib/imginfo.py:_png_ihdr": "b196e465226564b99ca35c698452cddf3e43863e9b200c16d1c971837c2fab7d",
     "scripts/lib/imginfo.py:_png_passes": "c69a0aa04c13805828abf2d151b76785c131cd02b65f430743f1992f3e6af5a8",

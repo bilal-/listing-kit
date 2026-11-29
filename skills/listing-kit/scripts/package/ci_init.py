@@ -57,7 +57,7 @@ def main():
     template = (KIT / "templates/ci" / (args.provider + ".yml")).read_text()
     values = {"APP_PREFIX": "" if relative == "." else relative + "/",
               "APP_ROOT": "./" + relative if relative.startswith("-") else relative, "KIT_REF": ref,
-              "FASTLANE_VERSION": (KIT / "scripts/fastlane/verified-versions.txt").read_text().splitlines()[-1]}
+              "FASTLANE_VERSION": [v.strip() for v in (KIT / "scripts/fastlane/verified-versions.txt").read_text().splitlines() if v.strip()][-1]}
     suffix = "/**" if args.provider == "github" else "/**/*"
     indent = "      " if args.provider == "github" else "        "
     filters = []

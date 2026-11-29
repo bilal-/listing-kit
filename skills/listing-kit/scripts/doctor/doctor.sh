@@ -25,13 +25,17 @@ if [ "$rc" = 0 ]; then
   python3 -I -B "$scripts/lib/specs.py" doctor || rc=3
 fi
 report ImageMagick 'install ImageMagick' im_resolve
-report Chromium 'install Chrome or Chromium, or set LK_BROWSER' python3 -I -B "$scripts/compose/cdp.py"
+if [ "$rc" = 0 ]; then
+  report Chromium 'install Chrome or Chromium, or set LK_BROWSER' python3 -I -B "$scripts/compose/cdp.py"
+else
+  echo 'UNCHECKED Chromium (browser lookup needs Python 3.8 or later)'
+fi
 report maestro 'install Maestro CLI' command -v maestro
 if [ "$(uname -s)" = Darwin ]; then
   report 'xcrun simctl' 'install Xcode and select its developer directory' xcrun simctl help
 fi
 report adb 'install Android SDK Platform-Tools' command -v adb
-report 'fastlane (listing-kit fastlane setup|pull|publish)' "gem install fastlane -v $(tail -n 1 "$scripts/fastlane/verified-versions.txt")" command -v fastlane
+report 'fastlane (listing-kit fastlane setup|pull|publish)' "gem install fastlane -v $(tr -d '\r' < "$scripts/fastlane/verified-versions.txt" | grep . | tail -n 1)" command -v fastlane
 if [ ! -e "$root/.listing-kit/listing.json" ]; then
   echo 'MISSING .listing-kit/listing.json (create a listing plan)'
 elif [ "$rc" != 0 ]; then

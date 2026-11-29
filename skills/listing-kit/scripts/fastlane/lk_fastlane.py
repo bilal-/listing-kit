@@ -52,7 +52,7 @@ CREDENTIAL = {
     "play": ("playJsonKeyPath", "SUPPLY_JSON_KEY", "Google Play service-account JSON"),
 }
 IMAGE = {".png", ".jpg", ".jpeg"}
-VERIFIED_FASTLANE = Path(__file__).with_name("verified-versions.txt").read_text().splitlines()
+VERIFIED_FASTLANE = [v.strip() for v in Path(__file__).with_name("verified-versions.txt").read_text().splitlines() if v.strip()]
 INSTALL = (f"Install fastlane with 'gem install fastlane' (Ruby 3.2+ for {VERIFIED_FASTLANE[-1]}), "
            "or run 'bundle install' for the project's Gemfile. Manual path: scripts/handoff/handoff.py")
 

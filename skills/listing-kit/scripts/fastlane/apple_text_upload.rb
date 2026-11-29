@@ -11,7 +11,7 @@ module AppleTextUpload
   LOCALE = /\A[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*\z/
   ID = /\A[A-Za-z0-9-]{1,128}\z/.freeze
   STATE = /\A[A-Z_]{1,64}\z/.freeze
-  VERIFIED_FASTLANE = File.readlines(File.join(__dir__, "verified-versions.txt"), chomp: true).freeze
+  VERIFIED_FASTLANE = File.readlines(File.join(__dir__, "verified-versions.txt"), chomp: true).map(&:strip).reject(&:empty?).freeze
   WRITE_STATES = %w[PREPARE_FOR_SUBMISSION DEVELOPER_REJECTED REJECTED].freeze
 
   class Refusal < StandardError; end

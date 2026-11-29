@@ -58,8 +58,8 @@ From the first run (May 2026):
    machines. → `references/driving/maestro.md`.
 2. **`clearState` vs. the Expo dev client:** it wipes the Metro URL, so capture from
    a **release** build. → `references/driving/maestro.md`.
-3. **Play aspect ratio:** phone captures taller than 2:1 must be cropped (now to 9:16, which also meets the promotion bar). →
-   `normalize-screenshot.sh --play`.
+3. **Play aspect ratio:** phone captures taller than 2:1 must be cropped (now to 9:16, which also meets the promotion bar). → compose
+   crops planned Play phone shots; see `references/stores/google-play.md`.
 4. **Screenshot format:** raw captures are RGBA and must be flattened. →
    `normalize-screenshot.sh`.
 5. **iPad required with `supportsTablet`.** → `references/stores/apple-app-store.md`.

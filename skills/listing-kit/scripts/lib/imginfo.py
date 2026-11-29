@@ -457,7 +457,7 @@ def _inspect(path):
     try:
         with open(path, "rb") as f:
             stat = os.fstat(f.fileno())
-            key = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+            key = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
             name = os.path.abspath(path)
             cached = _INSPECTIONS.get(name)
             if cached and cached[0] == key:
