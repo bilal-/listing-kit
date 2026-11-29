@@ -1,4 +1,5 @@
 """Publish preview and receipt behavior, with no store access."""
+import re
 import sys
 import tempfile
 import unittest
@@ -128,6 +129,16 @@ class Preview(unittest.TestCase):
             with self.assertRaises(ValueError) as error:
                 self.summary()
         self.assertEqual(str(error.exception), lk.APPLE_TV_HINT)
+
+    def test_contract_matrix_and_documented_audits_cover_verified_versions(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/fastlane.yml").read_text()
+        matrix = re.search(r"^ +version: \[(.+)\]$", workflow, re.M).group(1)
+        versions = [v.strip().strip("'") for v in matrix.split(",")]
+        self.assertEqual(versions, lk.VERIFIED_FASTLANE + ["latest"])
+        credentials_doc = (root / "docs/CREDENTIALS.md").read_text()
+        header = next(line for line in credentials_doc.splitlines() if "Verified in the released gems" in line)
+        self.assertEqual(re.findall(r"fastlane ([\d.]+)", header), list(reversed(lk.VERIFIED_FASTLANE)))
 
 
 if __name__ == "__main__":

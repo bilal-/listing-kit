@@ -55,7 +55,8 @@ def main():
         parser.error("refusing to write through a symlinked workflow directory")
     template = (KIT / "templates/ci" / (args.provider + ".yml")).read_text()
     values = {"APP_PREFIX": "" if relative == "." else relative + "/",
-              "APP_ROOT": "./" + relative if relative.startswith("-") else relative, "KIT_REF": ref}
+              "APP_ROOT": "./" + relative if relative.startswith("-") else relative, "KIT_REF": ref,
+              "FASTLANE_VERSION": (KIT / "scripts/fastlane/verified-versions.txt").read_text().splitlines()[-1]}
     suffix = "/**" if args.provider == "github" else "/**/*"
     indent = "      " if args.provider == "github" else "        "
     filters = []
@@ -67,7 +68,7 @@ def main():
         filters.append(indent + "- '" + literal + "'")
     values = {key: value.replace("'", "''") for key, value in values.items()}
     values["LISTING_FILTERS"] = "\n".join(filters)
-    content = re.sub(r"__(APP_PREFIX|APP_ROOT|KIT_REF|LISTING_FILTERS)__", lambda m: values[m[1]], template)
+    content = re.sub(r"__(APP_PREFIX|APP_ROOT|KIT_REF|FASTLANE_VERSION|LISTING_FILTERS)__", lambda m: values[m[1]], template)
     path.parent.mkdir(parents=True, exist_ok=True)
     content = MARKER + "\n" + content
     overwrite = False

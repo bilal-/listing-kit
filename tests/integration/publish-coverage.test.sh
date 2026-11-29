@@ -18,7 +18,7 @@ if args[1:2] == ["describe"] and Path(args[0]).name == "apple_text_upload.rb":
           "locale en-US version-en info-en", "locale fr-FR version-fr info-fr", sep="\n")
     sys.exit(0)
 if args == ["--version"]:
-    print("fastlane 2.242.0")
+    print("fastlane " + os.environ["FL_TEST_VERSION"])
     sys.exit(0)
 if args[:2] not in (["deliver", "download_metadata"], ["deliver", "download_screenshots"], ["supply", "init"]):
     sys.exit("Unexpected fastlane command")
@@ -37,6 +37,7 @@ chmod +x "$STUB_BIN/fastlane"
 ln -s fastlane "$STUB_BIN/ruby"
 lk="$SKILL_DIR/bin/listing-kit"
 git init -q "$app"
+export FL_TEST_VERSION="$(tail -n 1 "$SCRIPTS/fastlane/verified-versions.txt")"
 export VIEW_FILES="$credentials/view-files"
 example="$ROOT/examples/expo-recipe-box"
 cp -R "$example/fastlane" "$example/app.json" "$app/"

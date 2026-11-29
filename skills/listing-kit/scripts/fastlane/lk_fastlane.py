@@ -52,7 +52,8 @@ CREDENTIAL = {
     "play": ("playJsonKeyPath", "SUPPLY_JSON_KEY", "Google Play service-account JSON"),
 }
 IMAGE = {".png", ".jpg", ".jpeg"}
-INSTALL = ("Install fastlane with 'gem install fastlane' (Ruby 3.2+ for 2.242.0), "
+VERIFIED_FASTLANE = Path(__file__).with_name("verified-versions.txt").read_text().splitlines()
+INSTALL = (f"Install fastlane with 'gem install fastlane' (Ruby 3.2+ for {VERIFIED_FASTLANE[-1]}), "
            "or run 'bundle install' for the project's Gemfile. Manual path: scripts/handoff/handoff.py")
 
 
@@ -459,7 +460,8 @@ def report_version(store, cwd):
         return
     # Report only versions verified by the kit, using kit-owned literals.
     lines = output.splitlines()
-    for banner in ("fastlane 2.242.0", "fastlane 2.240.1"):
+    for version in reversed(VERIFIED_FASTLANE):
+        banner = "fastlane " + version
         if banner.encode("ascii") in lines:
             print(banner)
             return
