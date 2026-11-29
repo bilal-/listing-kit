@@ -369,7 +369,7 @@ make_kit "$old_kit" 0.5.0
   cat "$HELPER_DIR/fixtures/hooks/v0.5.0-runner-body"
 } > "$T/.git/hooks/listing-kit-review"
 chmod +x "$T/.git/hooks/pre-commit" "$T/.git/hooks/listing-kit-review"
-cp "$SCRIPTS/package/build-review.sh" "$old_kit/scripts/package/"
+cp "$SCRIPTS/package/build-review.sh" "$SCRIPTS/package/review_page.py" "$old_kit/scripts/package/"
 ln -s "$SCRIPTS/validate" "$old_kit/scripts/validate"
 cp "$SUT" "$old_kit/scripts/package/"
 OUT="$(bash "$old_kit/scripts/package/install-review-hook.sh" --status "$T" 2>&1)"; RC=$?
