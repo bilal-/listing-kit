@@ -40,6 +40,14 @@ jobs:
         run: |
           bash --version | head -1
           python3 --version
+      - name: Check kit shell syntax with macOS Bash 3.2
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          /bin/bash -n skills/listing-kit/bin/listing-kit
+          while IFS= read -r -d '' script; do
+            /bin/bash -n "$script" || exit 1
+          done < <(find skills/listing-kit -type f -name '*.sh' -print0)
       - name: Install ImageMagick 6 for decoder compatibility tests
         if: matrix.im6
         run: |
