@@ -1,5 +1,5 @@
-# Publishing is off until the store's live test passes. With the fastlane adapter, the job reports:
-# "publishing to <store> is not enabled in this version of listing-kit until it has passed a live test; use the hand-upload folder"
+# Play previews files and text diffs and sends the list after environment approval.
+# Apple uploads stay off pending its live test. Use listing-kit handoff --open for hand upload.
 # Builds without the adapter print "this command is not part of this build of listing-kit".
 .listing-kit-tools:
   # Before release, pin this image by digest.

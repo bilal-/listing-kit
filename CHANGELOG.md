@@ -3,6 +3,12 @@
 Notable changes to listing-kit. Versions follow the plugin manifest
 (`.claude-plugin/plugin.json`).
 
+## Unreleased
+
+### Store publishing
+
+- Play publishing is on. Each run still previews every file and diff and sends only an approved list. Apple uploads stay off.
+
 ## 0.6.1 (2026-11-29)
 
 ### Store publishing

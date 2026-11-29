@@ -115,7 +115,8 @@ touch "$app/ios/App.xcodeproj/project.pbxproj" "$app/ios/Info.plist" "$app/app.c
 echo 'plugins { id "com.android.application" }' > "$app/android/app/build.gradle"
 manifest="$app/android/app/src/main/AndroidManifest.xml"
 echo '<manifest><application/></manifest>' > "$manifest"
-out="$("$lk" publish "$app" --store play 2>&1)"; assert_eq 0 "$?"
+out="$("$lk" publish "$app" --store play </dev/null 2>&1)"; assert_eq 1 "$?"
+assert_contains "$out" "Publish not approved"
 files="$(cat "$VIEW_FILES")"
 assert_contains "$files" 'fastlane/metadata/android/en-US/title.txt'
 unexpected="$(grep -Ev '^(fastlane/(metadata|screenshots)/|store-assets/(apple|play)/|\.listing-kit/(listing|asset-plan|specs\.override)\.json$)' "$VIEW_FILES")"
@@ -123,7 +124,8 @@ assert_eq '' "$unexpected"
 
 it "a Maps key in the Android application manifest permits a text-only Play preview"
 printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application><meta-data android:name="com.google.android.geo.API_KEY" android:value="AIza%035d"/></application></manifest>\n' 0 > "$manifest"
-out="$("$lk" publish "$app" --store play 2>&1)"; assert_eq 0 "$?"
+out="$("$lk" publish "$app" --store play </dev/null 2>&1)"; assert_eq 1 "$?"
+assert_contains "$out" "Publish not approved"
 assert_contains "$out" 'play metadata/en-US/title.txt added'
 assert_contains "$out" '--skip_upload_screenshots'
 assert_not_contains "$out" 'Credential-like content'
@@ -143,7 +145,8 @@ data = json.loads(p.read_text())
 data["locales"][0]["clearPlayVideo"] = True
 p.write_text(json.dumps(data))
 PYVIDEO
-out="$("$lk" publish "$app" --store play 2>&1)"; assert_eq 0 "$?"
+out="$("$lk" publish "$app" --store play </dev/null 2>&1)"; assert_eq 1 "$?"
+assert_contains "$out" "Publish not approved"
 assert_contains "$out" "metadata/en-US/video.txt"
 assert_contains "$out" "Cannot touch"
 rm "$video"

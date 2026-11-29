@@ -41,7 +41,7 @@ Open `listing-review.html` to check the finished listing. `listing-kit hook inst
 
 The kit supports native iOS, native Android, Flutter and React Native (including Expo). Capture needs an installed app and a matching iOS simulator or running Android emulator. Maestro navigates and checks the screen. Compose turns captures into store images. You choose the screens, supply real listing details and approve changes to existing content.
 
-Fastlane setup checks store access. Pull imports listing text and keeps remote screenshot references. **Real uploads are turned off for both stores.** The publish command prints each file it would send, text diffs and the proposed fastlane command. Play can also check an edit with Google without applying it (`publish --validate-only`). Upload by hand until the store's live test passes. Build distribution has a separate [release guide](docs/RELEASES.md).
+Fastlane setup checks store access. Pull imports listing text and keeps remote screenshot references. **Play publishing is on.** Each run previews the files, text diffs and proposed fastlane command. Play sends only the list you approve. Use `publish --validate-only` to check an edit with Google without applying it. Apple uploads stay off pending its live test. Use `listing-kit handoff --open` to upload by hand to either store. Build distribution has a separate [release guide](docs/RELEASES.md).
 
 | Requirement | When you need it |
 | --- | --- |
@@ -52,7 +52,7 @@ Fastlane setup checks store access. Pull imports listing text and keeps remote s
 | ImageMagick | Normalize captures and write store images. Validation can do structural image checks without it. |
 | Chrome, Chromium, Edge or Brave | Render framed shots, panels and template graphics. |
 | Git | Review history and install the staged review hook. |
-| Ruby and fastlane | Check store access, pull and preview a publish. |
+| Ruby and fastlane | Check store access, pull listings and publish approved Play changes. |
 
 ## Documentation
 
