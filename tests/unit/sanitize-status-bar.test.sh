@@ -51,7 +51,8 @@ echo "adb $*" >> "$(dirname "$0")/.calls"
 case "$*" in
   *"getprop ro.kernel.qemu"*) echo 1;;
   *"dumpsys notification"*) echo "NotificationRecord(0x1: pkg=android user=UserHandle{0} id=7 tag=null importance=2 key=0|android|7|null|1000: Notification(x)"
-    echo "NotificationRecord(0x2: key=second: Notification(y)";;
+    echo "NotificationRecord(0x2: key=second: Notification(y)"
+    echo "NotificationRecord(0x3: key=0|app|1|it's;touch x|10001: Notification(z)";;
   *"cmd notification snooze"*) cat >/dev/null;;
 esac
 EOF
@@ -60,6 +61,8 @@ PATH="$STUB_BIN:$PATH" bash "$SUT" android >/dev/null 2>&1
 assert_contains "$(stub_log)" "cmd notification snooze --for 3600000 '0|android|7|null|1000'"
 
 assert_contains "$(stub_log)" "cmd notification snooze --for 3600000 'second'"
+# The device shell parses this argument; an app-chosen tag must stay one quoted word.
+assert_contains "$(stub_log)" "cmd notification snooze --for 3600000 '0|app|1|it'\\''s;touch x|10001'"
 
 it "android: leaves a physical device's notifications alone"
 new_stubdir; stub adb
