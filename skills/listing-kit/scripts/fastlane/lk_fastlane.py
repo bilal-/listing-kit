@@ -1660,8 +1660,9 @@ def main(argv):
             for store in stores:
                 dest = scratch / store.name
                 if args.command == "setup":
-                    configure(store, args, config)
+                    # Save a new key only once it has reached the selected app.
                     download(store, dest)
+                    configure(store, args, config)
                     print("Read-only access confirmed for", store.name, store.app)
                 else:
                     remote = download(store, dest)

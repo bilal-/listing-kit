@@ -246,6 +246,13 @@ rm "$fixture/bad-version"
 it "relative credential paths may resolve outside the repository"
 run_lk fastlane setup "${a[@]}" "$setup_key" ../../apple.json
 assert_eq "$rc" 0
+it "setup keeps the working key when a new key is refused"
+cp "$fixture/apple.json" "$fixture/rotated.json"
+touch "$fixture/deny"
+run_lk fastlane setup "${a[@]}" "$setup_key" "$fixture/rotated.json"
+rm "$fixture/deny" "$fixture/rotated.json"
+assert_ne "$rc" 0
+assert_not_contains "$(cat "$app/.listing-kit/local.json")" "rotated.json"
 it "pull bootstraps text and keeps downloaded images separate"
 mkdir -p "$ra/review_information"
 for stem in demo_user demo_password; do echo fixture-only > "$ra/review_information/$stem.txt"; done
