@@ -2,7 +2,7 @@
 
 Keep your App Store and Google Play listing in git with the app. Review copy and screenshots in pull requests, see what changed between releases, and roll back a bad edit. An agent can work on the same files as your team.
 
-<a href="CHANGELOG.md"><img alt="Version: 0.6.1" src="https://img.shields.io/badge/version-0.6.1-blue"></a>
+<a href="CHANGELOG.md"><img alt="Version: 0.6.2" src="https://img.shields.io/badge/version-0.6.2-blue"></a>
 
 Turn a running app into ordered store screenshots, graphics, fastlane text files and a review page you can open in a browser.
 
