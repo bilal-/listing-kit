@@ -60,3 +60,4 @@ Fastlane setup checks store access. Pull imports listing text and keeps remote s
 - [Plan format](skills/listing-kit/references/plan-file.md) and [listing layout](skills/listing-kit/references/metadata/fastlane-layout.md)
 - [Architecture](docs/ARCHITECTURE.md), [CI](docs/CI.md) and [store credentials](docs/CREDENTIALS.md)
 - [Examples](examples/README.md), [contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md) and [MIT license](LICENSE)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)

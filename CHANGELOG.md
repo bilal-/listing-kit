@@ -3,6 +3,12 @@
 Notable changes to listing-kit. Versions follow the plugin manifest
 (`.claude-plugin/plugin.json`).
 
+## Unreleased
+
+### Project
+
+- Added third-party notices and original Recipe Box icons. Store-rule snapshots now keep facts and fingerprints for long passages.
+
 ## 0.6.2 (2026-11-29)
 
 ### Store publishing

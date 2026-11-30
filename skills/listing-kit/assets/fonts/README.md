@@ -8,3 +8,5 @@
 
 It is the default and last-resort font for composed screenshots. Apps normally
 name their own font files in `.listing-kit/listing.json`.
+
+See the [third-party notices](../../../../THIRD_PARTY_NOTICES.md) for font and lettering credits.
