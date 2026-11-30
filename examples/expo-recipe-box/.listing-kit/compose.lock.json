@@ -27,9 +27,9 @@
   },
   "fastlane/metadata/android/en-US/images/icon.png": {
    "checks": null,
-   "content": "ca72e06b4e4a3b25752f9af1df30be28634ea5d9f4e0e85da596592792496811",
+   "content": "da1602ae1dc0536b662c87b5634525f2ef098eea0f8d1204bebef4dee2dae459",
    "renderer": null,
-   "sha256": "f34c89778c96f209d7701c4206c677aed1002a3d838c8d596af408021e60e430",
+   "sha256": "092245eea239ccac78b1af31d6d89f4a183e081ee80a16d7573c267bb2009caf",
    "size": [
     512,
     512

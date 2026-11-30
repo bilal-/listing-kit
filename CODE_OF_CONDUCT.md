@@ -40,5 +40,6 @@ inappropriate, threatening, offensive, or harmful.
 
 ## Attribution
 
-This Code of Conduct is adapted from the
-[Contributor Covenant](https://www.contributor-covenant.org), version 2.1.
+This code adapts the pledge, standards and enforcement provisions of Contributor
+Covenant 2.1 by Coraline Ada Ehmke, licensed under Creative Commons Attribution
+4.0 International. [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

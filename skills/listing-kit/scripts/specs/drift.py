@@ -2,6 +2,7 @@
 """Compare facts from upstream store pages and fastlane source with reviewed digests."""
 import argparse
 from bisect import bisect_right
+import hashlib
 from html.parser import HTMLParser
 from http.client import HTTPException
 import json
@@ -498,6 +499,21 @@ def clean_fact(fact):
     return "".join(c for c in fact if unicodedata.category(c) not in ("Cc", "Cf"))
 
 
+def digest_fact(fact, extractor):
+    fact = clean_fact(fact)
+    if extractor == "ruby-constants":
+        return fact  # These values are structured lists, not page text.
+
+    parts = re.split(r"( / | :: )", fact)
+    for i in range(0, len(parts), 2):
+        segment = parts[i]
+        if len(segment) > 80:
+            prefix = " ".join(segment.split()[:6])[:66].rstrip()
+            digest = hashlib.sha256(segment.encode("utf-8")).hexdigest()
+            parts[i] = prefix + " … #" + digest[:10]
+    return "".join(parts)
+
+
 def extract(source, text):
     extractor = source["extract"]
     if extractor == "ruby-constants":
@@ -513,7 +529,7 @@ def extract(source, text):
             raise ValueError("invalid HTML: " + str(exc)) from exc
         page.flush()
         facts = {"pixel-sizes": pixel_sizes, "limits": limits, "dated-list": dated_list}[extractor](page.events)
-    result = sorted({clean_fact(fact) for fact in facts})
+    result = sorted({digest_fact(fact, extractor) for fact in facts})
     if not result:
         raise ValueError("zero facts extracted")
     return result

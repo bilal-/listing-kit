@@ -298,15 +298,29 @@ check_pages
 assert_eq 0 "$rc"
 cp "$ROOT/tests/fixtures/drift/fastlane-screenshots.rb" "$ROOT/tests/fixtures/drift/fastlane-supply.rb" "$pages/"
 
-it "dated facts retain the rest of the sentence across paragraph boundaries"
+it "long labels keep a short prefix and fingerprint beside the size"
+label='Recipe cards for the sample project use this deliberately long heading to describe the portrait layout'
+printf '<h2>%s</h2><p>512 x 512</p>\n' "$label" > "$area/label.html"
+run_drift extract apple-screenshots "$area/label.html"
+hash="$(python3 -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest()[:10])' "$label")"
+assert_eq 0 "$rc"
+assert_contains "$out" "Recipe cards for the sample project … #$hash :: 512x512"
+assert_not_contains "$out" 'portrait layout'
+before="$out"
+sed 's/portrait/landscape/' "$area/label.html" > "$area/edited.html"
+run_drift extract apple-screenshots "$area/edited.html"
+assert_eq 0 "$rc"
+assert_ne "$before" "$out" "a change beyond the prefix changes the digest line"
+
+it "dated facts fingerprint the full excerpt across paragraph boundaries"
 cat > "$area/window.html" <<'HTML'
 <li><h3>SDK</h3><p>Before one two three four five six seven eight</p><time>June 2027</time>
 <p>nine ten eleven twelve thirteen fourteen fifteen sixteen must be built with SDK 26.1. After</p></li>
 HTML
 run_drift extract apple-upcoming-requirements "$area/window.html"
 assert_contains "$out" 'SDK :: June 2027'
-assert_contains "$out" 'one two three four five six seven eight'
-assert_contains "$out" 'nine ten eleven twelve thirteen fourteen fifteen sixteen must be built with SDK 26.1.'
+assert_contains "$out" 'one two three four five six … #'
+assert_not_contains "$out" 'nine ten eleven twelve'
 before="$out"
 sed -e 's/Before/Changed introduction/' -e 's/After/Changed ending/' "$area/window.html" > "$area/edited.html"
 run_drift extract apple-upcoming-requirements "$area/edited.html"
