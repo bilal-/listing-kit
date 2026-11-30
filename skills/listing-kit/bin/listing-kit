@@ -25,7 +25,7 @@ Usage: listing-kit <command> [arguments]
   compose [args]                          Render planned store assets (see listing-kit compose --help)
   fastlane setup|pull|publish [args]      Configure or sync a store listing
   pull [args]                             Alias for fastlane pull
-  publish [args]                          Alias for fastlane publish (preview while gated)
+  publish [args]                          Alias for fastlane publish (Play uploads after approval, Apple previews)
   doctor [app-root]                       Check tools, listing plan and hook
   version                                 Print kit version and store rules date
   ci init --provider github|gitlab --kit-ref REF [args] Generate listing CI jobs

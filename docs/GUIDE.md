@@ -80,4 +80,4 @@ listing-kit fastlane setup --store play --package-name YOUR_PACKAGE --play-json-
 listing-kit pull --store play --package-name YOUR_PACKAGE
 ```
 
-With the store ID in your plan and all required targets composed, preview that store's changes with `listing-kit publish --store apple` or `listing-kit publish --store play`. The preview validates the planned listing. It prints the proposed fastlane command when there are comparable changes. Agents must never pass `--yes` or set `LK_PUBLISH_UNVERIFIED`, the maintainers' live-test switch. [Troubleshooting](TROUBLESHOOTING.md)
+With the store ID in your plan and all required targets composed, preview that store's changes with `listing-kit publish --store apple` or `listing-kit publish --store play`. The preview validates the planned listing. It prints the proposed fastlane command when there are comparable changes. Play sends the files you approve after reviewing the text diffs. Apple uploads stay off pending its live test. Agents must never pass `--yes` or set `LK_PUBLISH_UNVERIFIED`, the maintainers' live-test switch. [Troubleshooting](TROUBLESHOOTING.md)

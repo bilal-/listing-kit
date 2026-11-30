@@ -127,7 +127,6 @@ class LivePull(unittest.TestCase):
         (local / "title.txt").write_text("New title")
         output = "VERBOSE review login willow / Mint-42\n[!] The query parameter changesNotSentForReview must not be set"
         (self.base / "auto-review").write_text(output)
-        self.env["LK_PUBLISH_UNVERIFIED"] = "play:example.play"
         self.check_diagnostic("supply", output, "action failed",
                               "this app sends changes for review automatically; rerun with --send-for-review to accept that",
                               publish=True)

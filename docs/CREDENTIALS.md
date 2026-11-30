@@ -1,6 +1,6 @@
 # Store credentials
 
-**UNVERIFIED against the consoles.** The role names, permissions for individual fields, key creation and revocation screens, and CI settings below were not tested in a live account. Use the linked vendor instructions for the current steps. Publishing is gated on a live test for each store.
+**UNVERIFIED against the consoles.** The role names, permissions for individual fields, key creation and revocation screens, and CI settings below were not tested in a live account. Use the linked vendor instructions for the current steps.
 
 ## Choose the least access
 
@@ -29,13 +29,15 @@ To scan the selected app’s resolved listing directories, run the installed ski
 
 Enter credentials yourself using the provider’s secure settings. Scope `APP_STORE_CONNECT_API_KEY_JSON` to `store-listing-apple` and `PLAY_SERVICE_ACCOUNT_JSON` to `store-listing-play`. On GitHub, store the complete JSON as an environment secret. On GitLab, use protected **File** variables with variable expansion disabled. The job prepares a private file for the selected store and gives fastlane its path. [CI setup and approvals](CI.md).
 
-Store access alone does not enable uploads. Agents must never pass `--yes` to publish or set the maintainers' live-test switch, `LK_PUBLISH_UNVERIFIED`.
+Agents must never pass `--yes` or set `LK_PUBLISH_UNVERIFIED`.
 
-### Supervised store tests
+### Approve a store edit
 
-Both real-upload gates are off. A maintainer testing a disposable app can set `LK_PUBLISH_UNVERIFIED=apple:<bundle-id>` or `LK_PUBLISH_UNVERIFIED=play:<package-name>` for one single-store invocation. Check the identifier, proposed command, file hashes and Play text diffs before approving. The receipt in `.listing-kit/publish.receipt.json` contains the staged manifest and outcome.
+Play publishing is on. Check the app identifier, proposed command, file hashes and text diffs before approving the send list. The upload receipt in `.listing-kit/publish.receipt.json` records the staged manifest and outcome.
 
-For Play, first run `listing-kit publish --store play --validate-only` and approve the prompt. This uses the same service account and edit permissions. Supply validates the edit without committing it, so this mode works with the gate off and the override unset. The receipt says `validated, not applied`. Apple has no validate-only mode.
+Apple uploads stay off pending its live test. A maintainer testing a disposable Apple app can set `LK_PUBLISH_UNVERIFIED=apple:<bundle-id>` for one single-store invocation. Either store can use `listing-kit handoff --open` for hand upload.
+
+For Play, first run `listing-kit publish --store play --validate-only` and approve the prompt. This uses the same service account and edit permissions. Supply validates the edit without committing it. The receipt says `validated, not applied`. Apple has no validate-only mode.
 
 A real Play publish requests a review hold and disables Supply’s automatic retry. If Google rejects the hold, the edit fails before commit. A maintainer who accepts automatic review can rerun with `--send-for-review`. The preview and receipt record that choice. Supply can then commit without the hold parameter. Serialize Play jobs sharing the same account and app, including validation jobs, because each opens an edit. [Supply commit behavior](https://github.com/fastlane/fastlane/blob/2.242.0/supply/lib/supply/client.rb#L204-L246).
 

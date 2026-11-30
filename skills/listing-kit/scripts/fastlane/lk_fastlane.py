@@ -46,7 +46,7 @@ APPLE_LOCALIZED_TEXT = {"name", "subtitle", "description", "keywords", "promotio
 APPLE_CONSOLE_HINT = "Change unsupported Apple metadata in App Store Connect."
 APPLE_TV_HINT = ('Apple TV screenshots cannot be published yet; set "upload": "console" on the '
                  "Apple TV target and upload them in App Store Connect")
-PUBLISH_ENABLED = {"apple": False, "play": False}
+PUBLISH_ENABLED = {"apple": False, "play": True}
 CREDENTIAL = {
     "apple": ("appleApiKeyPath", "APP_STORE_CONNECT_API_KEY_PATH", "App Store Connect API key JSON"),
     "play": ("playJsonKeyPath", "SUPPLY_JSON_KEY", "Google Play service-account JSON"),
@@ -1223,8 +1223,8 @@ class Transfer:
                                  "Review the summary above and approve the new list")
             print("Files to send match --expect-send")
         if not self.enabled:
-            print("publishing to %s is not enabled in this version of listing-kit until it has passed "
-                  "a live test; use the hand-upload folder" % self.store.name)
+            print(f"{self.store.name.title()} uploads stay off pending the live test. "
+                  "Use listing-kit handoff --open to upload by hand.")
             if not yes:
                 return
         elif not yes:

@@ -358,13 +358,13 @@ for file in age_rating_declaration.json arbitrary.txt secondary_category.txt; do
   assert_contains "$out" "App Store Connect"
   rm "$meta/$file"
 done
-it "disabled preview lists exact upload command without uploading"
+it "disabled Apple preview lists exact upload command without uploading"
 printf '%s\n' '{"app":{"ios":"wrong.apple"}}' > "$app/.listing-kit/listing.json"
 run_lk publish "${a[@]}" --yes
 rm "$app/.listing-kit/listing.json"
 assert_eq "$(printf '%s\n' "$out" | grep -c 'unversioned plan (missing format)')" 1
 assert_eq "$rc" 0
-assert_contains "$out" "publishing to apple is not enabled"
+assert_contains "$out" "Apple uploads stay off pending the live test"
 assert_not_contains "$out" "demo_user.txt"
 assert_not_contains "$out" "demo_password.txt"
 assert_contains "$out" "apple_text_upload.rb"
@@ -400,13 +400,16 @@ mv "$fixture/concrete-promo" "$meta/en-US/promotional_text.txt"
 rm -r "$shots/default" "$meta/default"
 
 export SUPPLY_JSON_KEY="$fixture/play.json"
-both=(--app-identifier example.apple --package-name example.play --yes)
-it "disabled multi-store publish compares both stores and sends nothing"
+both=(--app-identifier example.apple --package-name example.play)
+it "multi-store preview compares both stores and sends nothing without approval"
 echo "Preview title" > "$meta/android/en-US/title.txt"
 run_lk publish "${both[@]}"
-assert_eq "$rc" 0
-assert_contains "$out" "publishing to apple is not enabled"
-assert_contains "$out" "publishing to play is not enabled"
+assert_eq "$rc" 1
+assert_contains "$out" "Apple uploads stay off pending the live test"
+assert_contains "$out" "apple send"
+assert_contains "$out" "play send"
+assert_contains "$out" "+Preview title"
+assert_contains "$out" "Publish not approved"
 assert_ne "$(test -e "$fixture/sent" && echo yes)" yes
 cp "$remote/play/metadata/en-US/title.txt" "$meta/android/en-US/title.txt"
 it "A3 rejects unscoped, mismatched and multi-store overrides"
@@ -415,7 +418,7 @@ for override in 1 apple:disposable.apple play:example.apple; do
     assert_ne "$rc" 0
     assert_contains "$out" "LK_PUBLISH_UNVERIFIED"
 done
-LK_PUBLISH_UNVERIFIED=apple:example.apple run_lk publish "${both[@]}"
+LK_PUBLISH_UNVERIFIED=apple:example.apple run_lk publish "${both[@]}" --yes
 assert_ne "$rc" 0
 assert_contains "$out" "LK_PUBLISH_UNVERIFIED"
 assert_ne "$(test -e "$fixture/sent" && echo yes)" yes
@@ -523,7 +526,7 @@ rm -r "$meta/fr-FR" "$ra/fr-FR" "$shots/fr-FR" "$rs/fr-FR"
 play_gallery="$remote/play/metadata/en-US/images/phoneScreenshots"
 mv "$play_gallery" "$fixture/remote-gallery"
 it "Play title-only upload retains a console gallery that was local-only at pull"
-export LK_PUBLISH_UNVERIFIED=play:example.play
+unset LK_PUBLISH_UNVERIFIED
 run_lk pull "${p[@]}"
 assert_eq "$rc" 0
 mkdir "$play_gallery"
@@ -541,21 +544,20 @@ new_title="123456789012345678901234567890"
 printf '%s\r\n' "$new_title" > "$title"
 cp "$title" "$fixture/local-play-title"
 printf 'Console edit' > "$play_store_title"
-it "Play validates exactly the approved edit without opening the publish gate"
-unset LK_PUBLISH_UNVERIFIED
+it "Play validates exactly the approved edit without applying it"
 cp "$app/.listing-kit/remote.lock.json" "$fixture/before-validation.lock"
 run_lk publish "${p[@]}" --resolve play applied --validate-only --yes
 assert_eq "$rc" 2
 run_lk publish "${p[@]}" --validate-only
 assert_eq "$rc" 1
 assert_contains "$out" "requires --yes"
-run_lk publish "${both[@]}" --validate-only
+run_lk publish "${both[@]}" --validate-only --yes
 assert_eq "$rc" 2
 assert_contains "$out" "Apple has no validate-only mode"
 run_lk publish "${a[@]}" --validate-only --yes
 assert_ne "$rc" 0
 assert_contains "$out" "Apple has no validate-only mode"
-for mode in gated override; do
+for mode in default override; do
   if [ "$mode" = override ]; then export LK_PUBLISH_UNVERIFIED=play:example.play; fi
   SUPPLY_VALIDATE_ONLY=false run_lk publish "${p[@]}" --validate-only --yes
   assert_eq "$rc" 0
@@ -568,10 +570,12 @@ assert_contains "$out" "play send"
 assert_contains "$out" "+$new_title"
 cmp -s "$fixture/before-validation.lock" "$app/.listing-kit/remote.lock.json" && pass || fail "validation advanced the baseline"
 assert_eq "$(json_path "$app/.listing-kit/publish.receipt.json" "['stores']['play']['operations'][-1]['status']")" "validated"
-run_lk publish "${p[@]}" --yes
-assert_eq "$rc" 0
-assert_contains "$out" "publishing to play is not enabled"
-export LK_PUBLISH_UNVERIFIED=play:example.play
+run_lk publish "${p[@]}"
+assert_eq "$rc" 1
+assert_contains "$out" "Publish not approved"
+assert_eq "$(cat "$play_store_title")" "Console edit"
+
+it "a failed Play upload leaves the approved change unsent"
 touch "$fixture/fail-play"
 run_lk publish "${p[@]}" --validate-only --yes
 assert_eq "$rc" 1
@@ -622,12 +626,18 @@ for flag in skip_upload_apk skip_upload_aab skip_upload_images skip_upload_chang
 done
 rm -r "$play_gallery"
 mv "$fixture/remote-gallery" "$play_gallery"
-export LK_PUBLISH_UNVERIFIED=apple:example.apple
+it "approved Play publish runs supply without a live-test override"
+echo 'Approved Play title' > "$title"
+: > "$STUB_LOG"
+run_lk publish "${p[@]}" --yes
+assert_eq "$rc" 0
+python3 "$HELPER_DIR/unit/fastlane_upload_argv.py" play && pass || fail "expected supply run for the approved title"
+assert_eq "$(cat "$play_store_title")" "Approved Play title"
+
 cp "$app/.listing-kit/remote.lock.json" "$fixture/pre-upload.lock"
 assert_eq "$(json_path "$app/.listing-kit/publish.receipt.json" "['stores']['play']['operations'][-1]['sendForReview']")" False
 
 it "Play refuses automatic review until explicitly approved"
-export LK_PUBLISH_UNVERIFIED=play:example.play
 echo 'Consent test title' > "$title"
 printf '%s\n' 'SECRET-stub The query parameter changesNotSentForReview must not be set' > "$fixture/auto-review"
 run_lk publish "${p[@]}" --yes
@@ -698,7 +708,7 @@ for file in remote.lock.json publish.receipt.json; do
   assert_not_contains "$out" "Traceback"
   mv "$fixture/saved-$file" "$app/.listing-kit/$file"
 done
-export LK_PUBLISH_UNVERIFIED=play:example.play
+unset LK_PUBLISH_UNVERIFIED
 
 it "Play gallery and release-note operations isolate replacement scopes"
 mkdir -p "$meta/android/en-US/changelogs"
